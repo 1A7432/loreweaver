@@ -78,6 +78,10 @@ a room admin's `.import <file> world`; a character import carries none of it.)
   windows; `position` ordering buckets; timed effects — `sticky`, `cooldown`,
   `delay` — against a per-room turn counter; inclusion groups (weighted, one member
   per group per turn); budgeted insertion.
+- **Character filters, judged at import.** An entry limited to a character stays on when
+  that is the card you are importing. Limited to another character, or to a SillyTavern
+  tag or persona (ids that mean nothing outside your install), it imports switched off and
+  the receipt counts it; `.lore enable <title>` turns it on.
 - **The MVU protocol, end-to-end.** Your card's scaffolding entries import as normal
   lore, the model emits `<UpdateVariable>` blocks, and the engine parses them with
   real code — all five ops (`set` / `insert` / `delete` / `add` / `move`) — applies

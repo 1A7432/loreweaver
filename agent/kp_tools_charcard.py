@@ -413,6 +413,7 @@ class CharcardTools:
             # render-time EJS in world lore is exactly what this path exists to carry.
             skipped_titles: list[str] = []
             unreachable_titles: list[str] = []
+            filtered_titles: list[str] = []
             lore = await self._services.worldbook.import_entries(
                 ctx.chat_key,
                 card.character_book,
@@ -421,6 +422,7 @@ class CharcardTools:
                 char_name=card.name,
                 skipped_titles=skipped_titles,
                 unreachable_titles=unreachable_titles,
+                filtered_titles=filtered_titles,
             )
             hooks = card_hook_codes(card)
             if hooks:
@@ -577,6 +579,9 @@ class CharcardTools:
                 unreachable_line = i18n.t(
                     "charcard.tools.world.unreachable_line", count=len(unreachable_titles)
                 )
+            filtered_line = ""
+            if filtered_titles:
+                filtered_line = i18n.t("worldbook.tools.import.filtered_line", count=len(filtered_titles))
             extra_lines = [
                 line
                 for line in (
@@ -588,6 +593,7 @@ class CharcardTools:
                     cast_line,
                     skipped_line,
                     unreachable_line,
+                    filtered_line,
                     *overlay_lines,
                 )
                 if line

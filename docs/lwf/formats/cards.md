@@ -241,7 +241,8 @@ imported file never chooses its own privileges.
 - **Disabled on import.** These entries import disabled, so they never reach a prompt:
   entries with `@@dont_activate`; render-only entries (`[RENDER:` titles, or the
   `@@render_before`, `@@render_after`, `@@iframe` or `@@message_formatting` decorators);
-  and entries whose content is pure frontend-template residue. A `[GENERATE:…]` title
+  entries whose content is pure frontend-template residue; and entries whose SillyTavern
+  character filter does not pass (below). A `[GENERATE:…]` title
   prefix is removed.
 
 **Field aliases.** The runtime honors these entry fields, under their V2 and their
@@ -252,14 +253,29 @@ SillyTavern world-info names:
 - `selective_logic` / `selectiveLogic`, with integer codes 0 = and_any, 1 = not_all,
   2 = not_any, 3 = and_all;
 - `content`, `comment` / `title` / `name`, `category`;
-- `priority` / `insertion_order`;
-- `enabled`;
+- `priority` / `insertion_order` / `order`;
+- `enabled`, or `disable` with the opposite sense (either one can switch the entry off);
 - `position`: `before_char` / `after_char` / `0` / `1`;
 - `case_sensitive` / `caseSensitive`, `match_whole_words` / `matchWholeWords`,
   `scan_depth` / `scanDepth`;
 - `probability`, honored unless `useProbability` is false;
 - `sticky`, `cooldown`, `delay`;
-- `group`, `group_weight` / `groupWeight`.
+- `group`, `group_weight` / `groupWeight`;
+- `characterFilter` / `character_filter`.
+
+An entry of a card's embedded book (`keys`) may carry `selectiveLogic`, `probability`,
+`useProbability`, `case_sensitive`, `match_whole_words`, `scan_depth`, `sticky`,
+`cooldown`, `delay`, `group` and `group_weight` under its `extensions`; a non-null
+top-level value wins. An integer `extensions.position` wins over the top-level string.
+On a world-info entry (`key`) those `extensions` are ignored, as SillyTavern ignores them.
+
+**Character filter.** Either SillyTavern shape is read: the array of
+`{type, name, state}` (1.20) or the older `{isExclude, names, tags}`. It is judged once,
+at import. A `character` item matches the imported card's name; a standalone lorebook has
+none. `tag` and `persona` items hold ids local to the exporting SillyTavern and never
+match. The entry passes when no `excluded` item matches, every `required` item matches,
+and at least one `oneOf` item matches if there are any. An entry that does not pass is
+imported disabled and counted in the import receipt.
 
 A runtime that activates lore SHOULD honor ST trigger semantics: all four
 secondary-key logics, `probability` rolled by real code, timed effects counted against

@@ -29,6 +29,7 @@
 导入的卡不只是贡献文案——机制是真的在转，账由确定性代码来记。（本节说的全部是**世界半**，在管理员 `.import <文件> world` 之后生效；人物导入不携带其中任何一项。）
 
 - **世界书触发语义。** 主 `keys`；`secondary_keys` 的全部四种选择逻辑（AND ANY / AND ALL / NOT ANY / NOT ALL）；`probability`——由真代码掷出来，不是嘴上说说；大小写敏感与整词匹配；`scan_depth` 窗口；`position` 排序桶；计时效果——`sticky`、`cooldown`、`delay`——挂在按房间的回合计数器上；分组抽选（按权重，每组每回合只出一个）；带预算的插入。
+- **角色过滤，导入时判定。** 条目限定的角色就是你正在导入的这张卡时，照常开启。限定的是别的角色，或者限定了酒馆的标签、persona（这些 id 出了你的酒馆就没有意义），导入后就是关着的，回执里会报数；`.lore enable <标题>` 可以打开。
 - **MVU 协议端到端。** 卡自带的脚手架条目按普通 lore 导入，模型输出 `<UpdateVariable>` 块，引擎用真代码解析——五种操作（`set` / `insert` / `delete` / `add` / `move`）全支持——应用到变量树，并把这些块从玩家可见的叙事里剥掉。带 schema 校验的工具调用（`set_stat` / `adjust_stat` / `get_stat`）是通往同一棵树的首选通道。
 - **完整 EJS——真 JavaScript。** 装了 `ejs` extra（默认开启）后，世界书和卡内容经官方 EJS 库 + lodash 在内嵌 QuickJS 沙箱里渲染：循环、函数、`await`、lodash 链、任意 JS 的 `@@if` 条件、`setvar`/`incvar`（先缓冲，渲染后由引擎代码统一应用）、`getwi`/`activewi`、`injectPrompt`、`execvar`。信任模型和酒馆本身一致：你的机器，你的卡。
 - **宏。** `{{user}}`（当前 PC，渲染时解析）、`{{char}}`、`{{time}}` / `{{date}}`、`{{roll:XdY}}`、`{{random}}`、`{{pick}}`、`{{newline}}`、`{{// 注释}}`、`{{getvar::}}` / `{{var:}}`。写给作者的注记：`{{random}}`/`{{pick}}`（以及 lore 的 `probability` 掷点）用真代码随机数，但按**（房间，回合）**播种——不同回合各自随机，重放同一回合（重试、撤销回放）会得到相同的选取，模型看到过什么永远可以复原。两类掷点用互不相干的流：多加一个 `{{random}}` 宏不会改变哪些概率条目触发。

@@ -322,14 +322,16 @@ def _book_entries(book: Any) -> list[dict[str, Any]]:
     return [raw for raw in entries if isinstance(raw, dict)] if isinstance(entries, list) else []
 
 
-def _gather_entries(tree: _Tree, relative: str, raw_entries: list[dict[str, Any]], overlay: Overlay | None) -> None:
+def _gather_entries(
+    tree: _Tree, relative: str, raw_entries: list[dict[str, Any]], overlay: Overlay | None, char_name: str = ""
+) -> None:
     """Split one file's entries the way a KEEPER import does: declaration entries seed
     the variable tree, everything else becomes lore (with the overlay applied)."""
     for index, raw in enumerate(raw_entries, start=1):
         try:
             declared = _consume_initvar(raw)
             entry = None if declared is not None else _normalize_import_entry(
-                raw, source="", index=index, is_keeper=True
+                raw, source="", index=index, is_keeper=True, char_name=char_name
             )
         except (TypeError, ValueError, AttributeError) as exc:
             # A row the import itself chokes on (`keys: 5`, `secondary_keys: null`): the
@@ -415,7 +417,7 @@ def _gather_cards(tree: _Tree, source: Path) -> None:
                     except Exception:  # noqa: BLE001 — parse_overlay_file already accepted it
                         pass
 
-        _gather_entries(tree, card_entry.path, _book_entries(card.character_book), overlay)
+        _gather_entries(tree, card_entry.path, _book_entries(card.character_book), overlay, card.name)
         if native and isinstance(card.raw, dict):
             # The one localized section of a native card. A foreign card's raw document
             # is NOT walked: its extension blobs are someone else's data, and an

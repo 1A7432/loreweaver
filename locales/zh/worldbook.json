@@ -33,6 +33,7 @@
   "worldbook.commands.lore.import_usage": "用法：.lore import <文件路径>",
   "worldbook.commands.lore.denied": "只有管理员才能编写或揭示世界设定。",
   "worldbook.tools.import.skipped_line": "超长条目未导入：{count} 条（前几条：{titles}）。",
+  "worldbook.tools.import.filtered_line": "有 {count} 条设定导入后是关着的：它们在 SillyTavern 里设了角色过滤，限定的角色、标签或 persona 与这次导入对不上。想照样用：.lore list disabled，然后 .lore enable <标题>。",
   "worldbook.commands.lore.overlay_usage": "用法：.lore enable|disable|show <标题> · .lore bind <标题> <表达式>（标题里有空格时写 <标题> | <表达式>）· .lore unbind <标题> · .lore restore <标题|*> · .lore overlay <文件>",
   "worldbook.commands.lore.overlay_file_usage": "用法：.lore overlay <覆盖文件>",
   "worldbook.commands.lore.bind_usage": "用法：.lore bind <标题> <表达式>，例如 .lore bind 难度·残酷 配置.难度 == \"残酷\"",

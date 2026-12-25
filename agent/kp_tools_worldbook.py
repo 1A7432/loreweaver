@@ -348,8 +348,14 @@ class WorldbookTools:
                     data = book
             source = host_path.name
             skipped_titles: list[str] = []
+            filtered_titles: list[str] = []
             count = await self._services.worldbook.import_entries(
-                ctx.chat_key, data, source=source, is_keeper=_keeper, skipped_titles=skipped_titles
+                ctx.chat_key,
+                data,
+                source=source,
+                is_keeper=_keeper,
+                skipped_titles=skipped_titles,
+                filtered_titles=filtered_titles,
             )
             if not count and not skipped_titles:
                 return i18n.t("worldbook.tools.import.none", source=source)
@@ -360,6 +366,8 @@ class WorldbookTools:
                     count=len(skipped_titles),
                     titles=i18n.t("common.list_separator").join(skipped_titles[:5]),
                 )
+            if filtered_titles:
+                done += "\n" + i18n.t("worldbook.tools.import.filtered_line", count=len(filtered_titles))
             return done
         except Exception as exc:
             return i18n.t("worldbook.tools.import.failed", error=str(exc))

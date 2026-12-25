@@ -33,6 +33,7 @@
   "worldbook.commands.lore.import_usage": "Usage: .lore import <file path>",
   "worldbook.commands.lore.denied": "Only the room admin can author or reveal world lore.",
   "worldbook.tools.import.skipped_line": "Oversized entries left out: {count} (first: {titles}).",
+  "worldbook.tools.import.filtered_line": "{count} entr(ies) imported disabled: a SillyTavern character filter limits them to characters, tags or personas this import does not match. To use one anyway: .lore list disabled, then .lore enable <title>.",
   "worldbook.commands.lore.overlay_usage": "Usage: .lore enable|disable|show <title> · .lore bind <title> <expr> (or <title> | <expr> when the title has spaces) · .lore unbind <title> · .lore restore <title|*> · .lore overlay <file>",
   "worldbook.commands.lore.overlay_file_usage": "Usage: .lore overlay <overlay file>",
   "worldbook.commands.lore.bind_usage": "Usage: .lore bind <title> <expression>, e.g. .lore bind 难度·残酷 配置.难度 == \"残酷\"",

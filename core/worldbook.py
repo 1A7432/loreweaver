@@ -302,6 +302,7 @@ class Worldbook:
         char_name: str = "",
         skipped_titles: list[str] | None = None,
         unreachable_titles: list[str] | None = None,
+        filtered_titles: list[str] | None = None,
     ) -> int:
         """Import lorebook entries into this room.
 
@@ -323,6 +324,9 @@ class Worldbook:
         in the import receipt and nothing else — no grouping, no inference, no suggested
         pick (`docs/notes/rejected/sole-active-card-mechanism.md`). Variable-declaration
         entries are consumed before this point, so they never appear here.
+
+        ``filtered_titles`` collects the entries a SillyTavern character filter switched off
+        (`_passes_character_filter`); those are never also counted as unreachable.
         """
         raw_entries: Any = entries.get("entries", []) if isinstance(entries, dict) else entries
         if isinstance(raw_entries, dict):
@@ -361,7 +365,9 @@ class Worldbook:
 
                     await mvu_init_from_initvar(DocumentStore(self.store), chat_key, parsed_initvar)
                 continue
-            entry = _normalize_import_entry(raw, source=source, index=index, is_keeper=is_keeper)
+            entry = _normalize_import_entry(
+                raw, source=source, index=index, is_keeper=is_keeper, char_name=char_name
+            )
             if entry is None:
                 continue
             if char_name:
@@ -381,7 +387,10 @@ class Worldbook:
                 # otherwise keep its old text forever).
                 await self.add(chat_key, entry, source=source)
                 count += 1
-                if unreachable_titles is not None and not entry.enabled and not entry.keys:
+                if not _passes_character_filter(raw, char_name):
+                    if filtered_titles is not None:
+                        filtered_titles.append(entry.title)
+                elif unreachable_titles is not None and not entry.enabled and not entry.keys:
                     unreachable_titles.append(entry.title)
         return count
 
@@ -962,7 +971,58 @@ def _consume_initvar(raw: dict[str, Any]) -> dict[str, Any] | None:
     return parse_initvar(body) or {}
 
 
-def _normalize_import_entry(raw: dict[str, Any], *, source: str, index: int, is_keeper: bool) -> LoreEntry | None:
+def _passes_character_filter(raw: dict[str, Any], char_name: str) -> bool:
+    """Whether SillyTavern's per-entry character filter lets this entry through HERE.
+
+    Mirrors ST 1.20's `migrateCharacterFilter` + `evaluateCharacterFilter`: an array of
+    `{type, name, state}` items (`oneOf` | `required` | `excluded`), or the older
+    `{isExclude, names, tags}` object. Judged once, at import, because the only side of it
+    that exists here is static: the imported card's own name. ST tag and persona ids are
+    local to the exporting install, so they never match — an entry limited to one stays
+    off, an entry that merely excludes one stays on, exactly as in ST when it is not active.
+    """
+    raw_filter = raw.get("characterFilter", raw.get("character_filter"))
+    items: list[tuple[Any, Any, str]] = []
+    if isinstance(raw_filter, dict):
+        names, tags = (
+            value if isinstance(value, list) else [] for value in (raw_filter.get("names"), raw_filter.get("tags"))
+        )
+        exclude = bool(raw_filter.get("isExclude"))
+        # The old include mode ANDed its two groups, hence `required` tags beside names.
+        tag_state = "excluded" if exclude else "required" if names else "oneOf"
+        items = [("character", name, "excluded" if exclude else "oneOf") for name in names]
+        items += [("tag", tag, tag_state) for tag in tags]
+    elif isinstance(raw_filter, list):
+        for item in raw_filter:
+            if not isinstance(item, dict):
+                continue
+            state = item.get("state")
+            if state not in ("oneOf", "required", "excluded"):
+                state = "excluded" if item.get("exclude") else "oneOf"
+            items.append((item.get("type"), item.get("name"), state))
+
+    matches: dict[str, list[bool]] = {"oneOf": [], "required": [], "excluded": []}
+    for kind, name, state in items:
+        matches[state].append(kind == "character" and bool(char_name) and name == char_name)
+    return (
+        not any(matches["excluded"])
+        and all(matches["required"])
+        and (not matches["oneOf"] or any(matches["oneOf"]))
+    )
+
+
+def _first_set(holders: tuple[dict[str, Any], ...], names: tuple[str, ...], default: Any) -> Any:
+    """The first non-null value under any of `names`, earlier holders winning."""
+    for holder in holders:
+        for name in names:
+            if holder.get(name) is not None:
+                return holder[name]
+    return default
+
+
+def _normalize_import_entry(
+    raw: dict[str, Any], *, source: str, index: int, is_keeper: bool, char_name: str = ""
+) -> LoreEntry | None:
     extensions = raw.get("extensions") if isinstance(raw.get("extensions"), dict) else {}
     # Fail closed on secrecy BEFORE anything else: a secret-flagged entry on a NON-keeper
     # import is dropped outright (`None`), never imported. Honoring the flag would let an
@@ -975,8 +1035,11 @@ def _normalize_import_entry(raw: dict[str, Any], *, source: str, index: int, is_
     if isinstance(keys, str):
         keys = [keys]
     title = _entry_title(raw) or f"{source or 'Lore'} {index}"
-    priority = raw.get("priority", raw.get("insertion_order", 0))
-    enabled = bool(raw.get("enabled", True))
+    priority = _first_set((raw,), ("priority", "insertion_order", "order"), 0)
+    # V2 books say `enabled`; ST's own world-info files say `disable`.
+    enabled = bool(raw.get("enabled", True)) and not raw.get("disable")
+    if not _passes_character_filter(raw, char_name):
+        enabled = False
 
     # ST-Prompt-Template compatibility: leading @@decorators peel off the content. `@@if` becomes
     # the entry's condition; render-time-only decorators mark frontend status-bar UI that must
@@ -999,14 +1062,31 @@ def _normalize_import_entry(raw: dict[str, Any], *, source: str, index: int, is_
     # ST trigger semantics: accept both the V2 character_book field names and SillyTavern's
     # native world-info names. Secondary keys apply only when `selective` isn't explicitly off
     # (V2's gate flag); an int selectiveLogic maps through `_SELECTIVE_LOGIC_INTS`.
+    #
+    # A card's embedded book carries most of these under the entry's `extensions` — V2 has no
+    # top-level slot for them. A native world-info entry (`key`, not `keys`) may ALSO hold an
+    # `extensions` block, but there it is a stale copy of the card it came from: ST reads and
+    # edits only the top level, where null means "use the global default". So it is ignored.
+    native = "key" in raw and "keys" not in raw
+    holders = (raw,) if native else (raw, extensions)
+
+    def setting(*names: str, default: Any) -> Any:
+        return _first_set(holders, names, default)
+
     raw_secondary = raw.get("secondary_keys", raw.get("keysecondary", []))
     if isinstance(raw_secondary, str):
         raw_secondary = [raw_secondary]
     secondary_keys = list(raw_secondary) if raw.get("selective", True) else []
-    raw_logic = raw.get("selective_logic", raw.get("selectiveLogic", "and_any"))
+    raw_logic = setting("selective_logic", "selectiveLogic", default="and_any")
     selective_logic = _SELECTIVE_LOGIC_INTS.get(raw_logic, raw_logic if isinstance(raw_logic, str) else "and_any")
-    probability = raw.get("probability", 100) if raw.get("useProbability", raw.get("use_probability", True)) else 100
+    probability = (
+        setting("probability", default=100) if setting("useProbability", "use_probability", default=True) else 100
+    )
     raw_position = raw.get("position", "")
+    if not native and isinstance(extensions.get("position"), int):
+        # V2's before/after pair is lossy: ST writes `after_char` for at-depth and the rest
+        # too, and reads its own integer back from here.
+        raw_position = extensions["position"]
     position = {"before_char": "before", "after_char": "after", 0: "before", 1: "after"}.get(raw_position, "")
 
     # Trust boundary: the uploaded file does NOT get to choose its own scope/constant/secret.
@@ -1037,14 +1117,14 @@ def _normalize_import_entry(raw: dict[str, Any], *, source: str, index: int, is_
             "secondary_keys": secondary_keys,
             "selective_logic": selective_logic,
             "probability": probability,
-            "case_sensitive": raw.get("case_sensitive", raw.get("caseSensitive", False)) or False,
-            "match_whole_words": raw.get("match_whole_words", raw.get("matchWholeWords", False)) or False,
-            "scan_depth": raw.get("scan_depth", raw.get("scanDepth", 0)) or 0,
-            "sticky": raw.get("sticky", 0) or 0,
-            "cooldown": raw.get("cooldown", 0) or 0,
-            "delay": raw.get("delay", 0) or 0,
-            "group": raw.get("group", "") or "",
-            "group_weight": raw.get("groupWeight", raw.get("group_weight", 100)) or 100,
+            "case_sensitive": setting("case_sensitive", "caseSensitive", default=False),
+            "match_whole_words": setting("match_whole_words", "matchWholeWords", default=False),
+            "scan_depth": setting("scan_depth", "scanDepth", default=0),
+            "sticky": setting("sticky", default=0),
+            "cooldown": setting("cooldown", default=0),
+            "delay": setting("delay", default=0),
+            "group": setting("group", default=""),
+            "group_weight": setting("groupWeight", "group_weight", default=100) or 100,
             "position": position,
         }
     )
