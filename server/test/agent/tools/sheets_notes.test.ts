@@ -57,10 +57,28 @@ describe("character sheets", () => {
     room.addCharacter("ada", "Ada");
     const catalog = room.catalog();
     const done = await room.call(catalog, "update_character_status", { status_effects: '["Poisoned", "Afraid", "Poisoned"]' });
-    expect(done.text).toBe("Character status updated: Poisoned, Afraid");
+    expect(done.text).toBe("Ada's status updated: Poisoned, Afraid");
     expect(stored(room, CHARACTER_TYPE, "ada")?.status).toEqual(["Poisoned", "Afraid"]);
     expect((await room.call(catalog, "update_character_status", { status_effects: "Poisoned" })).code).toBe("invalid_status");
     expect((await room.call(catalog, "update_character_status", { status_effects: JSON.stringify(["x".repeat(81)]) })).code).toBe("bad_status");
+  });
+});
+
+describe("another party character", () => {
+  test("an attribute and the status effects of the one named are written, the acting character's are not", async () => {
+    const room = bench();
+    room.addCharacter("ada", "Ada");
+    room.addCharacter("bao", "Bao");
+    const catalog = room.catalog();
+    const ada = stored(room, CHARACTER_TYPE, "ada");
+    expect((await room.call(catalog, "update_character_attribute", { attribute: "HP", value: 3, character: "Bao" })).text).toBe("Updated Bao's HP: 12 → 3");
+    expect((await room.call(catalog, "update_character_status", { status_effects: '["Poisoned"]', character: "Bao" })).text).toBe("Bao's status updated: Poisoned");
+    expect(stored(room, CHARACTER_TYPE, "bao")?.status).toEqual(["Poisoned"]);
+    for (const [name, args] of [
+      ["update_character_attribute", { attribute: "HP", value: 1 }],
+      ["update_character_status", { status_effects: "[]" }],
+    ] as const) expect((await room.call(catalog, name, { ...args, character: "Goblin" })).code).toBe("unknown_character");
+    expect(stored(room, CHARACTER_TYPE, "ada")).toEqual(ada);
   });
 });
 

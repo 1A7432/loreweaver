@@ -1,8 +1,9 @@
 // Character-sheet tools: read the acting character's sheet or the whole party's, and
-// change an attribute or the status effects. Every write goes through the pack's sheet
+// change an attribute or the status effects of the acting character or of a party character
+// named. Every write goes through the pack's sheet
 // layer (`core/sheets`, `core/characters`): ranges, vitals and derived values are the
 // pack's, and what it corrected is reported to the model.
-import { CHARACTER_TYPE, MAX_STATUS_CHARS, MAX_STATUS_EFFECTS, readSeating, SEATING_ID, SEATING_TYPE, setStatus } from "../../core/characters/index.ts";
+import { MAX_STATUS_CHARS, MAX_STATUS_EFFECTS, setStatus } from "../../core/characters/index.ts";
 import {
   evaluateSheet,
   getHitPoints,
@@ -18,9 +19,8 @@ import {
   tableWith,
   wireResources,
 } from "../../core/sheets/index.ts";
-import type { RoomContext } from "../context.ts";
 import { param } from "./params.ts";
-import { activeCharacter, getDocument, type LoadedCharacter, listDocuments, loadCharacter, moduleCharacterLines, refuse, saveCharacter, saveSheet, shown, violationNotice } from "./shared.ts";
+import { activeCharacter, CHARACTER_ARGUMENT, chosenCharacter, type LoadedCharacter, loadCharacter, moduleCharacterLines, partyCharacterIds, refuse, saveCharacter, saveSheet, shown, violationNotice } from "./shared.ts";
 import { defineTool, type ToolResult } from "./types.ts";
 
 /** A sheet's attributes (stored, then derived) and its meters, one line each. */
@@ -81,14 +81,6 @@ export const getCharacterSheetTool = defineTool({
   },
 });
 
-/** The party: the characters members are playing; every character of the room when nobody is seated. */
-function partyCharacterIds(context: RoomContext): string[] {
-  const seatingDocument = getDocument(context, SEATING_TYPE, SEATING_ID);
-  const seating = seatingDocument === null || seatingDocument.corrupt ? null : readSeating(seatingDocument.data);
-  const seated = seating?.seats.map((seat) => seat.character) ?? [];
-  return seated.length > 0 ? seated : listDocuments(context, CHARACTER_TYPE).map((document) => document.id);
-}
-
 export const listPartySheetsTool = defineTool({
   name: "list_party_sheets",
   description: "Every character sheet at this table — the WHOLE party, not only whoever is acting.",
@@ -116,7 +108,7 @@ export const listPartySheetsTool = defineTool({
       text: [
         `Party sheets (${blocks.length}):`,
         ...blocks,
-        "Read-only. To change one of these, say the new absolute value in your narration and let that player set it on their own turn (`.st <key>=<value>`).",
+        "To change one of these, name the character in the `character` argument of hp_manager, update_character_status or update_character_attribute.",
       ].join("\n"),
     };
   },
@@ -154,17 +146,18 @@ function writeAttribute(loaded: LoadedCharacter, attribute: string, value: numbe
 
 export const updateCharacterAttributeTool = defineTool({
   name: "update_character_attribute",
-  description: "Update a character's attribute value.",
+  description: "Update an attribute value of the acting character, or of the party character named.",
   params: {
     attribute: param.string("Attribute name (e.g. STR, DEX, POW)."),
     value: param.integer("The new attribute value."),
+    character: param.string(CHARACTER_ARGUMENT).optional(),
   },
   flags: {},
   suspends: null,
   run(context, args): ToolResult {
-    const active = activeCharacter(context);
-    if (!active.ok) return active.result;
-    const loaded = active.loaded;
+    const chosen = chosenCharacter(context, args.character);
+    if (!chosen.ok) return chosen.result;
+    const loaded = chosen.loaded;
     const written = writeAttribute(loaded, args.attribute, args.value);
     if (!written.ok) return written.result;
     const saved = saveSheet(context, loaded, written.sheet);
@@ -186,11 +179,12 @@ export const updateCharacterAttributeTool = defineTool({
 
 export const updateCharacterStatusTool = defineTool({
   name: "update_character_status",
-  description: "Update the active character's status effects (poisoned, afraid, injured, insane, ...).",
+  description: "Replace the status effects (poisoned, afraid, injured, insane, ...) of the acting character, or of the party character named.",
   params: {
     status_effects: param.string(
       "A JSON array of status strings, e.g. '[\"Poisoned\", \"Afraid\"]'. Synced into the shared party roster and injected into the AI's context on every turn.",
     ),
+    character: param.string(CHARACTER_ARGUMENT).optional(),
   },
   flags: {},
   suspends: null,
@@ -202,15 +196,15 @@ export const updateCharacterStatusTool = defineTool({
       effects = null;
     }
     if (!Array.isArray(effects)) return refuse("invalid_status", "status_effects must be a JSON array of strings, e.g. '[\"Poisoned\"]'.");
-    const active = activeCharacter(context);
-    if (!active.ok) return active.result;
+    const chosen = chosenCharacter(context, args.character);
+    if (!chosen.ok) return chosen.result;
     const texts = effects.map((effect) => (typeof effect === "string" ? effect : shown(effect)));
-    const change = setStatus(active.loaded.character, texts);
+    const change = setStatus(chosen.loaded.character, texts);
     if (!change.ok) {
       const reason = change.code === "too_many_status" ? `more than ${MAX_STATUS_EFFECTS} status effects` : `a status effect is empty or longer than ${MAX_STATUS_CHARS} characters`;
       return refuse(change.code, `Status not updated: ${reason}.`);
     }
-    saveCharacter(context, active.loaded, change.data);
-    return { text: `Character status updated: ${change.data.status.length === 0 ? "(none)" : change.data.status.join(", ")}` };
+    saveCharacter(context, chosen.loaded, change.data);
+    return { text: `${change.data.sheet.name}'s status updated: ${change.data.status.length === 0 ? "(none)" : change.data.status.join(", ")}` };
   },
 });

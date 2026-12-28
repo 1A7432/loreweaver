@@ -31,7 +31,7 @@ import { rankDisplay, type RulePack } from "../../core/rulepacks/index.ts";
 import { checkValue, displayName, getHitPoints, hasCheckValue, resolveName, setHitPoints, sheetValue } from "../../core/sheets/index.ts";
 import type { RoomContext } from "../context.ts";
 import { type ArgObject, param } from "./params.ts";
-import { activeCharacter, getDocument, type LoadedCharacter, listDocuments, loadCharacter, putDocument, refuse, saveSheet, violationNotice } from "./shared.ts";
+import { activeCharacter, CHARACTER_ARGUMENT, chosenCharacter, getDocument, type LoadedCharacter, listDocuments, loadCharacter, putDocument, refuse, saveSheet, violationNotice } from "./shared.ts";
 import { tableLine } from "./tools_catalog.ts";
 import { defineTool, type RecordedCheckState, type ToolResult, type TurnLedger } from "./types.ts";
 
@@ -344,19 +344,20 @@ function hpStatus(hp: number, max: number): string {
 
 export const hpManagerTool = defineTool({
   name: "hp_manager",
-  description: "Manage the active character's hit points.",
+  description: "Show or change the hit points of the acting character, or of the party character named.",
   params: {
     action: param.string("Operation type (show/add/sub/set)."),
     value: param.integer("The amount to add/subtract, or the value to set.").or(0),
+    character: param.string(CHARACTER_ARGUMENT).optional(),
   },
   flags: {},
   suspends: null,
   run(context, args): ToolResult {
     const action = args.action.trim().toLowerCase();
     if (!["show", "add", "sub", "set"].includes(action)) return refuse("unknown_action", `Unknown action: ${args.action}, supported: show/add/sub/set`);
-    const active = activeCharacter(context);
-    if (!active.ok) return active.result;
-    const { pack, character } = active.loaded;
+    const chosen = chosenCharacter(context, args.character);
+    if (!chosen.ok) return chosen.result;
+    const { pack, character } = chosen.loaded;
     const spec = pack.sheet;
     const before = getHitPoints(spec, character.sheet);
     if (!before.ok) return refuse("formula_failed", "This sheet's hit points could not be computed (a pack formula failed).");
@@ -366,7 +367,7 @@ export const hpManagerTool = defineTool({
       const update = action === "set" ? { current: args.value } : { delta: action === "add" ? args.value : -args.value };
       const write = setHitPoints(spec, sheet, update);
       if (!write.ok) return refuse(write.code, `The hit points could not be written (${write.code}).`);
-      const saved = saveSheet(context, active.loaded, write.sheet);
+      const saved = saveSheet(context, chosen.loaded, write.sheet);
       if (!saved.ok) return saved.result;
       sheet = saved.character.sheet;
       notice = violationNotice(saved.violations);

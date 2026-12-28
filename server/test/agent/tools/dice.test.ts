@@ -145,6 +145,37 @@ describe("hp_manager", () => {
     expect(JSON.stringify(sheetOf(room, "ada"))).toContain('"HP",12');
   });
 
+  test("a party character named is the one hurt, whoever is acting", async () => {
+    const room = bench();
+    room.addCharacter("ada", "Ada");
+    room.addCharacter("bao", "Bao");
+    const catalog = room.catalog();
+    const ada = sheetOf(room, "ada");
+    const hurt = await room.call(catalog, "hp_manager", { action: "sub", value: 5, character: " bao " });
+    expect(hurt.text).toContain("Bao HP: 7/12");
+    expect(sheetOf(room, "ada")).toEqual(ada);
+    expect(JSON.stringify(sheetOf(room, "bao"))).toContain('"HP",7');
+    // Nobody acting plays a character: the one named is still reached.
+    const shown = await room.call(catalog, "hp_manager", { action: "show", character: "Bao" }, { context: room.context({ who: NOBODY }) });
+    expect(shown.text).toContain("Bao HP: 7/12");
+  });
+
+  test("a name nobody in the party bears, or two do, changes no sheet", async () => {
+    const room = bench();
+    room.addCharacter("ada", "Ada");
+    room.addCharacter("bao", "Bao");
+    room.addCharacter("bao2", "Bao");
+    room.addCharacter("cy", "Cy", { seat: false });
+    const catalog = room.catalog();
+    const before = ["ada", "bao", "bao2", "cy"].map((id) => sheetOf(room, id));
+    const goblin = await room.call(catalog, "hp_manager", { action: "sub", value: 5, character: "Goblin" });
+    expect([goblin.status, goblin.code]).toEqual(["refused", "unknown_character"]);
+    expect(goblin.text).toContain("The party: Ada, Bao, Bao.");
+    expect((await room.call(catalog, "hp_manager", { action: "sub", value: 5, character: "Cy" })).code).toBe("unknown_character");
+    expect((await room.call(catalog, "hp_manager", { action: "sub", value: 5, character: "Bao" })).code).toBe("ambiguous_character");
+    expect(["ada", "bao", "bao2", "cy"].map((id) => sheetOf(room, id))).toEqual(before);
+  });
+
   test("refuses an unknown action, and a member with no character", async () => {
     const room = bench();
     room.addCharacter("ada", "Ada");

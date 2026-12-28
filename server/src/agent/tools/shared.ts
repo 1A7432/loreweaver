@@ -1,7 +1,7 @@
 // What several tools share: reading and writing room documents through the context, the
 // acting character, refusals, and the small renderings of findings the model reads.
 // Everything here is text for the MODEL; nothing in it reaches the table.
-import { type Character, characterData, CHARACTER_TYPE, findModuleCharacter, readCharacter, type SheetWrite, splitModuleCharacterId, updateSheet } from "../../core/characters/index.ts";
+import { type Character, characterData, CHARACTER_TYPE, findModuleCharacter, readCharacter, readSeating, SEATING_ID, SEATING_TYPE, type SheetWrite, splitModuleCharacterId, updateSheet } from "../../core/characters/index.ts";
 import { GAME_CLOCK_ID, GAME_CLOCK_TYPE, readGameClock } from "../../core/clock/index.ts";
 import type { Document, JsonObject } from "../../core/documents/model.ts";
 import type { RulePack } from "../../core/rulepacks/index.ts";
@@ -98,12 +98,57 @@ export function moduleCharacterLines(context: RoomContext, id: string): string[]
 /** The character the acting member plays. A module's character has no sheet: the answer names it, its resources and its module. */
 export function activeCharacter(context: RoomContext): CharacterLoad {
   const seat = context.who.character;
-  if (seat === null) return { ok: false, result: NO_CHARACTER };
-  const kept = moduleCharacterLines(context, seat.id);
+  return seat === null ? { ok: false, result: NO_CHARACTER } : sheetCharacter(context, seat.id);
+}
+
+/** A character by id, for a tool that needs its sheet: a module's character is refused. */
+function sheetCharacter(context: RoomContext, id: string): CharacterLoad {
+  const kept = moduleCharacterLines(context, id);
   if (kept !== null) {
     return { ok: false, result: refuse("module_character", [...kept, "There is no sheet to read or change: use that module's own commands (run_command)."].join("\n")) };
   }
-  return loadCharacter(context, seat.id);
+  return loadCharacter(context, id);
+}
+
+/** The party: the characters members are playing; every character of the room when nobody is seated. */
+export function partyCharacterIds(context: RoomContext): string[] {
+  const seatingDocument = getDocument(context, SEATING_TYPE, SEATING_ID);
+  const seating = seatingDocument === null || seatingDocument.corrupt ? null : readSeating(seatingDocument.data);
+  const seated = seating?.seats.map((seat) => seat.character) ?? [];
+  return seated.length > 0 ? seated : listDocuments(context, CHARACTER_TYPE).map((document) => document.id);
+}
+
+/** A party character's name as its sheet (or its module) gives it; null when it cannot be read. */
+function partyName(context: RoomContext, id: string): string | null {
+  if (splitModuleCharacterId(id) !== null) return findModuleCharacter(context.moduleCharacters ?? [], id)?.name ?? null;
+  const loaded = loadCharacter(context, id);
+  return loaded.ok ? loaded.loaded.character.sheet.name : null;
+}
+
+/** The `character` argument of the tools that change a sheet. */
+export const CHARACTER_ARGUMENT = "The name of the party character this is about, as its sheet gives it. Omit for the acting member's own character. Someone else at the table was hurt or affected: name them here.";
+
+/**
+ * The character a sheet tool is about: the party character named, else the acting member's.
+ * A name nobody in the party bears is refused, never taken for the acting character: the
+ * change would land on the wrong sheet.
+ */
+export function chosenCharacter(context: RoomContext, name: string | undefined): CharacterLoad {
+  const typed = name?.trim() ?? "";
+  if (typed === "") return activeCharacter(context);
+  const wanted = typed.toLowerCase();
+  const party = partyCharacterIds(context).map((id) => ({ id, name: partyName(context, id) }));
+  const matches = party.filter((entry) => entry.name?.trim().toLowerCase() === wanted);
+  const [match] = matches;
+  if (match === undefined) {
+    const names = party.flatMap((entry) => (entry.name === null ? [] : [entry.name]));
+    return {
+      ok: false,
+      result: refuse("unknown_character", `No character of the party is named "${typed}", so nothing was changed. The party: ${names.length > 0 ? names.join(", ") : "(nobody)"}. A non-player character has no sheet: record its condition with kp_note.`),
+    };
+  }
+  if (matches.length > 1) return { ok: false, result: refuse("ambiguous_character", `${matches.length} characters of the party are named "${typed}", so nothing was changed. Their players can tell them apart by renaming one.`) };
+  return sheetCharacter(context, match.id);
 }
 
 export type SheetSave =

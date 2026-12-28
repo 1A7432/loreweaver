@@ -48,6 +48,8 @@ test("a tool that would read or change the sheet says what the character is and 
   for (const [name, args] of [
     ["update_character_attribute", { attribute: "STR", value: 60 }],
     ["update_character_status", { status_effects: '["Afraid"]' }],
+    ["hp_manager", { action: "sub", value: 1 }],
+    ["hp_manager", { action: "sub", value: 1, character: "ana" }],
     ["skill_check", { skill_name: "Spot Hidden" }],
     ["initiative_tracker", { action: "add" }],
   ] as const) {
