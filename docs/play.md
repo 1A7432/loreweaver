@@ -140,7 +140,7 @@ Just joined a campaign in progress? Start here.
 ```
 
 - The **top bar** carries the room, the scene, the in-game clock and the combat round, the state of
-  the connection, and the last turn's token figures: `↑` what the Keeper read, `↓` what it wrote, and
+  the connection, and, for a room admin, the last turn's token figures: `↑` what the Keeper read, `↓` what it wrote, and
   `cache` — the share of the prompt that was served from the provider's prompt cache; higher is
   cheaper.
 - The **sidebar** shows who is at the table and the initiative order, your own character, the scene

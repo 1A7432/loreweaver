@@ -1028,7 +1028,7 @@ window. How full the Keeper's context is: `last.inputTokens / contextWindow`.
 
 | field | type | meaning |
 |---|---|---|
-| `last` | object or `null` | `null` before the first turn (and after a story reset). |
+| `last` | object or `null` | For the room's admins only. Always `null` for a player or an observer: the exact size of the Keeper's prompt would tell them which words of a line brought hidden material into it. For an admin, `null` before the first turn (and after a story reset). |
 | `last.turn` | integer | The turn. |
 | `last.inputTokens`, `.outputTokens`, `.cachedInputTokens`, `.cacheWriteTokens`, `.reasoningTokens` | integer | As the provider reported them. `inputTokens`, `cachedInputTokens` and `cacheWriteTokens` are the Keeper's last model call of the turn (its prompt is the whole context at that point); `outputTokens` and `reasoningTokens` are summed over the turn's calls. |
 | `last.estimated` | boolean | The prompt size was estimated by the engine: the provider reported none. |

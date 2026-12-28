@@ -189,14 +189,22 @@ describe("room", () => {
 });
 
 describe("usage", () => {
-  test("nothing until a turn records it; the writer stores the turn's figures", async () => {
+  test("nothing until a turn records it; the writer stores the turn's figures; an admin reads them", async () => {
     const room = seededRoom();
-    expect(await compute(room, "usage", room.viewer(ADA))).toEqual({ last: null });
+    expect(await compute(room, "usage", room.viewer(ADMIN))).toEqual({ last: null });
     const context = room.b.context(ADA);
     recordUsage(context, { inputTokens: 1200, outputTokens: 300, cachedInputTokens: 1000, estimated: false });
-    const usage: UsageView = await compute(room, "usage", room.viewer(EVE));
+    const usage: UsageView = await compute(room, "usage", room.viewer(ADMIN));
     expect(usage.last).toEqual({ turn: context.turn, inputTokens: 1200, outputTokens: 300, cachedInputTokens: 1000, cacheWriteTokens: 0, reasoningTokens: 0, estimated: false });
     expect(LAST_TURN_USAGE.lifecycle).toEqual({ reset: "story" });
+  });
+
+  test("a player and an observer get no figure: a hidden entry a line triggered shows in the prompt's size", async () => {
+    const room = seededRoom();
+    for (const inputTokens of [6027, 6111]) {
+      recordUsage(room.b.context(ADA), { inputTokens, outputTokens: 40, reasoningTokens: 12, estimated: true });
+      for (const member of [ADA, EVE]) expect(await compute(room, "usage", room.viewer(member))).toEqual({ last: null });
+    }
   });
 });
 

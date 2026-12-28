@@ -751,7 +751,7 @@ JSON Schema 在协议包里（`BUILT_IN_VIEW_SCHEMAS`），也在 `view.list` �
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
-| `last` | object 或 `null` | 第一个回合之前（以及故事重置之后）为 `null`。 |
+| `last` | object 或 `null` | 只给房间的管理员。玩家和观察者收到的始终是 `null`：守秘人提示词的精确大小会让他们看出，一句话里的哪些词把隐藏材料带了进去。对管理员来说，第一个回合之前（以及故事重置之后）为 `null`。 |
 | `last.turn` | integer | 回合。 |
 | `last.inputTokens`, `.outputTokens`, `.cachedInputTokens`, `.cacheWriteTokens`, `.reasoningTokens` | integer | 服务商报告的数字。`inputTokens`、`cachedInputTokens` 和 `cacheWriteTokens` 是这个回合守秘人最后一次模型调用的（那次的提示词就是当时的全部上下文）；`outputTokens` 和 `reasoningTokens` 是这个回合各次调用累加的。 |
 | `last.estimated` | boolean | 提示词的大小由引擎估算：服务商没有报告。 |

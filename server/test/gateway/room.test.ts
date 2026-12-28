@@ -175,9 +175,9 @@ describe("lifecycle", () => {
     const root = b.join(KEYS.root);
     ada.receive({ type: "input", rid: "1", text: "first" });
     await b.settled();
-    ada.receive({ type: "call", rid: "sub", method: "view.subscribe", params: { names: ["usage"] } });
+    root.receive({ type: "call", rid: "sub", method: "view.subscribe", params: { names: ["usage"] } });
     await b.settled();
-    const before = views(ada.sent, "usage").length;
+    const before = views(root.sent, "usage").length;
     const hold = gate();
     let refused: unknown = null;
     b.keeper.next(async (call) => {
@@ -203,8 +203,8 @@ describe("lifecycle", () => {
     expect(refused).toBeInstanceOf(StaleGeneration);
     expect(narrativeTexts(ada.sent)).not.toContain("too late");
     expect(b.store.room(ROOM)).toMatchObject({ epoch: 2, turn: 0 });
-    // The undone turn's usage is gone from the view.
-    expect(views(ada.sent, "usage").length).toBeGreaterThan(before);
+    // The undone turn's usage is gone from the admin's view (nobody else is sent it).
+    expect(views(root.sent, "usage").length).toBeGreaterThan(before);
   });
 
   test("a line queued behind a turn that an undo removes never runs", async () => {

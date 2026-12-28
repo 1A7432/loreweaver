@@ -169,6 +169,8 @@ export interface RoomView {
  * window. How full the Keeper's context is: `last.inputTokens / contextWindow`.
  */
 export interface UsageView {
+  /** For the room's admins only: `null` for a player or an observer, since the size of the
+   * Keeper's prompt tells which words of a line brought hidden material into it. */
   last: {
     turn: number;
     inputTokens: number;

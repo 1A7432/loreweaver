@@ -4,21 +4,22 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { ServerFrame } from "loreweaver-protocol/v3";
+import type { ServerFrame, UsageView } from "loreweaver-protocol/v3";
 
 import { composeHub, FIRST_ROOM, keystoreIn, openData } from "../../src/cli/compose.ts";
 import { run } from "../../src/cli/main.ts";
 import { CHRONICLE_RECORD_TYPE } from "../../src/core/chronicle/index.ts";
-import { LORE_ENTRY_TYPE } from "../../src/core/lore/index.ts";
+import { LORE_ENTRY_DEFAULTS, LORE_ENTRY_TYPE, loreEntryDocument } from "../../src/core/lore/index.ts";
 import { REVIEW_OFF } from "../../src/gateway/review.ts";
 import type { Member, Room } from "../../src/gateway/room.ts";
 import { loadSettings } from "../../src/infra/config.ts";
 import { type ChatMessage, ScriptedLLM, toolCall } from "../../src/infra/llm/index.ts";
 import { openDatabase } from "../../src/infra/runtime/sqlite.ts";
+import { spawnWorker } from "../../src/infra/runtime/worker.ts";
 import { Store } from "../../src/infra/store.ts";
 import { dial } from "../../src/net/iroh.ts";
 import { memberId } from "../../src/net/keystore.ts";
-import { testClock } from "../helpers.ts";
+import { testClock, WORKER_ENTRY } from "../helpers.ts";
 
 const dirs: string[] = [];
 function dataDir(): string {
@@ -120,6 +121,52 @@ test("a line, a dice tool, the reply, the Scribe, and the next turn reading what
 
   await hub.close();
   store.close();
+});
+
+test("a word that brings a hidden entry into the Keeper's prompt changes nothing a player receives", async () => {
+  /** One turn in a fresh room holding a secret keyed "priest": the figures each member was sent. */
+  const turnSaying = async (word: string): Promise<{ player: string; admin: number; prompt: string }> => {
+    const keeper = new ScriptedLLM(["Nobody answers."]);
+    const unused = new ScriptedLLM([]);
+    const store = new Store(openDatabase(":memory:"));
+    const { hub, services } = composeHub({
+      settings: loadSettings({ TRPG_SCRIBE__ENABLED: "false", TRPG_DIRECTOR__ENABLED: "false" }),
+      store,
+      models: { keeper, npc: unused, scribe: unused, director: unused, memory: unused },
+      contextWindow: 200_000,
+      clock: testClock(),
+      report: () => {},
+      // The lore exchange (keyword matching, templates) runs in the room's worker.
+      spawnWorker: () => spawnWorker(WORKER_ENTRY),
+      modulesFor: () => [],
+      review: REVIEW_OFF,
+      defaultRulePack: "coc7",
+    });
+    const entry = loreEntryDocument({ ...LORE_ENTRY_DEFAULTS, title: "The rite", content: "SECRET-RITE under the chapel floor.", secret: true, keys: ["priest"], source: "pack:demo" });
+    services.documents.put(store.writer("table"), LORE_ENTRY_TYPE, "rite", entry.data, entry.meta);
+    const room = hub.room("table");
+    const sent: Record<"player" | "admin", ServerFrame[]> = { player: [], admin: [] };
+    const ada = member("ada", "Ada", "player", sent.player);
+    const root = member("root", "Root", "admin", sent.admin);
+    for (const who of [ada, root]) {
+      room.join(who);
+      await room.viewSubscribe(who, ["usage"]);
+    }
+    expect(await say(room, ada, `I ask about the ${word}.`)).toEqual({ ok: true });
+    await room.settled();
+    await hub.lanesIdle("table");
+    const figures = sent.admin.flatMap((frame) => (frame.type === "view" && frame.name === "usage" ? [(frame.data as UsageView).last?.inputTokens ?? 0] : []));
+    await hub.close();
+    store.close();
+    return { player: JSON.stringify(sent.player).replaceAll(word, "WORD"), admin: figures.at(-1) ?? 0, prompt: text(keeper.calls[0] ?? []) };
+  };
+  const hit = await turnSaying("priest");
+  const miss = await turnSaying("sister");
+  // The control: the secret did reach the Keeper, and the admin's figure moved with it.
+  expect([hit.prompt.includes("SECRET-RITE"), miss.prompt.includes("SECRET-RITE")]).toEqual([true, false]);
+  expect(hit.admin).toBeGreaterThan(miss.admin);
+  expect(miss.admin).toBeGreaterThan(0);
+  expect(hit.player).toBe(miss.player);
 });
 
 test("serve: a fresh data directory gets an admin key, a stable identity, and a server that answers without a model", async () => {

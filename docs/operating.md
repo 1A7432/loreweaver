@@ -141,7 +141,8 @@ self-hosting the *server* does not by itself make model traffic local.
 
 ### Read the HUD
 
-The top bar of the terminal client carries the last turn's figures:
+The top bar of the terminal client carries the last turn's figures, for a room admin only (the size
+of the Keeper's prompt would tell a player which words touch hidden lore):
 
 ```
 ● · last turn ↑2.0k ↓120 · cache 75%

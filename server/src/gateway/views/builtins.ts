@@ -401,8 +401,13 @@ function room(source: ViewSource, viewer: ViewerContext): RoomView {
   };
 }
 
-function usage(source: ViewSource, _viewer: ViewerContext): UsageView {
-  const last = source.services.store.stateGet(source.room, LAST_TURN_USAGE);
+/**
+ * The turn's token figures are the admin's alone. The Keeper's prompt carries the lore a
+ * line triggered, so its exact size tells whoever typed the line whether a word in it is
+ * the key of a hidden entry. The model's context window says nothing about the room.
+ */
+function usage(source: ViewSource, viewer: ViewerContext): UsageView {
+  const last = viewer.member.role === "admin" ? source.services.store.stateGet(source.room, LAST_TURN_USAGE) : null;
   const out: UsageView = { last: last === null ? null : { ...last } };
   const context = source.keeperContext;
   if (context !== undefined) {
