@@ -330,12 +330,22 @@ export async function dial(ticket: string, options: IrohOptions): Promise<IrohLi
     ended = true;
     for (const waiter of waiters.splice(0)) waiter.reject(new Error("the connection ended"));
   });
+  // Streams waiting for their answer, held here: a sending half that is garbage-collected is
+  // finished by its finalizer, which the server would take for the end of the body.
+  const waiting = new Set<object>();
   const openStream = async (): Promise<RawByteStream> => {
     const bi = await connection.openBi();
     return {
       write: (bytes) => bi.send.writeAll(Array.from(bytes)),
       finish: () => bi.send.finish(),
-      answer: () => readAnswer(bi.recv),
+      answer: async () => {
+        waiting.add(bi);
+        try {
+          return await readAnswer(bi.recv);
+        } finally {
+          waiting.delete(bi);
+        }
+      },
     };
   };
   const writeChunked = async (raw: RawByteStream, bytes: Uint8Array): Promise<void> => {

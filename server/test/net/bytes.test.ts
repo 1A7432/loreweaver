@@ -261,7 +261,11 @@ describe("the byte channel", () => {
     const stream = await ada.link.stream();
     await stream.write(encodeByteLine({ op: "put", upload_id: id }));
     await stream.write(bytes.subarray(0, 500));
-    expect(await stream.answer()).toMatchObject({ ok: false, code: "stalled" });
+    // Collecting all the while: a sending half nobody holds is finished by its finalizer, and the
+    // server would read an end of the body where there was silence.
+    const collecting = setInterval(() => Bun.gc(true), 10);
+    const answer = await stream.answer().finally(() => clearInterval(collecting));
+    expect(answer).toMatchObject({ ok: false, code: "stalled" });
     expect(await ada.link.put(id, bytes)).toMatchObject({ ok: false, code: "media_unknown_upload" });
     // The connection is still up.
     expect((await ada.input(".r 1d6")).ok).toBe(true);
