@@ -62,7 +62,7 @@ deletes it. From the input line, the roster of ready-made characters is:
 
 ```
 .r 3d6+2
-⚄ Alice 3d6+2 11
+⚄ Alice: 3d6 (2, 4, 3) + 2 = 11
 ```
 
 `4d6kh3` keeps the highest three; `2d20kl1` keeps the lowest; `5d6!` explodes; `7d10>=8` counts
@@ -73,7 +73,7 @@ your table is running:
 
 ```
 .ra spot hidden
-⚄ Alice 1d100 13 vs 25 -> Success
+⚄ Alice Spot Hidden 1d100 13 vs 25 -> Success
 ```
 
 A difficulty word in front raises the bar — the target you must beat shrinks, and the line shows the
@@ -81,7 +81,7 @@ target you actually rolled against (here with Spot Hidden at 70):
 
 ```
 .ra hard spot hidden
-⚄ Alice 1d100 13 vs 35 -> Extreme Success
+⚄ Alice Spot Hidden 1d100 13 vs 35 -> Extreme Success
 ```
 
 Skill names accept aliases in both languages: `spot hidden`, `spot`, `notice`, `perception`, `侦查`,

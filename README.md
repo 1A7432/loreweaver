@@ -67,11 +67,13 @@ There are no accounts: whoever holds a key is that player. An **admin** key can 
 
 ### 4. Play
 
-Say what your character does, in plain language. When the outcome is uncertain the Keeper asks for a check and the engine rolls it. You can also roll yourself:
+Make a character first, under **My character**: roll one, claim a ready-made one, or import a card. The first character also settles which rule system the room plays by.
+
+Then choose **Enter game** and say what your character does, in plain language. When the outcome is uncertain the Keeper asks for a check and the engine rolls it. You can also roll yourself:
 
 ```
-.r 3d6+2          roll dice       ->  ⚄ Alice 3d6+2 11
-.ra spot hidden   make a check    ->  ⚄ Alice 1d100 13 vs 25 -> Success
+.r 3d6+2          roll dice       ⚄ Alice: 3d6 (2, 4, 3) + 2 = 11
+.ra spot hidden   make a check    ⚄ Alice Spot Hidden 1d100 13 vs 25 -> Success
 ?                 open the help
 ```
 

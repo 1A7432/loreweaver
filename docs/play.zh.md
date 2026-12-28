@@ -50,7 +50,7 @@ loreweaver-tui
 
 ```
 .r 3d6+2
-⚄ Alice 3d6+2 11
+⚄ Alice: 3d6 (2, 4, 3) + 2 = 11
 ```
 
 `4d6kh3` 取最高三个，`2d20kl1` 取最低一个，`5d6!` 爆炸骰，`7d10>=8` 数成功数。`.rh` 掷法一样，但结果只回给你自己。
@@ -59,14 +59,14 @@ loreweaver-tui
 
 ```
 .ra spot hidden
-⚄ Alice 1d100 13 vs 25 -> Success
+⚄ Alice Spot Hidden 1d100 13 vs 25 -> Success
 ```
 
 前面加一个难度词就是抬高门槛——要压过的目标值变小，这一行显示的就是实际对比的那个目标值（这里侦查是 70）：
 
 ```
 .ra hard spot hidden
-⚄ Alice 1d100 13 vs 35 -> Extreme Success
+⚄ Alice Spot Hidden 1d100 13 vs 35 -> Extreme Success
 ```
 
 技能名两种语言的别名都认：`spot hidden`、`spot`、`notice`、`perception`、`侦查`、`侦察`、`发现`，指的是同一个技能。
