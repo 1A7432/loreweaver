@@ -3,22 +3,27 @@
 # Deploying Loreweaver
 
 Most tables are hosted **peer-to-peer from a laptop** — one-click **Host locally & play** on the
-terminal client's connect screen, or `bun server/src/cli/main.ts serve` (see the
-[README](../README.md)). This page is for running an **always-on server** (a 24/7 game with a stable
+terminal client's connect screen (see the [README](../README.md)). This page is for running an **always-on server** (a 24/7 game with a stable
 ticket). Loreweaver connects over **Iroh** — p2p QUIC, dialed by a ticket, with **no domain, TLS,
 port-forward, or reverse proxy**. Players join with keys the room's admin hands out; there is no
 account system. There is no Docker image, and 3.0 has no WebSocket transport.
 
-3.0 has no published release yet: you run the server from a checkout, with [Bun](https://bun.sh).
+The [installer](../README.md#1-install) puts the server on the machine as one file, `loreweaver`. It
+needs no Bun and no checkout.
 
 ## Run it (bare metal)
 
 ```bash
-git clone https://github.com/1A7432/loreweaver && cd loreweaver
-bun install
-cp .env.example .env          # then set TRPG_LLM__* (the server starts without; the Keeper cannot answer until set)
-bun server/src/cli/main.ts serve
+curl -fsSL https://github.com/1A7432/loreweaver/releases/latest/download/install.sh | bash
+mkdir -p ~/loreweaver && cd ~/loreweaver
+curl -fsSL https://raw.githubusercontent.com/1A7432/loreweaver/main/.env.example -o .env
+chmod 600 .env                # it will hold your API key
+# edit .env: set TRPG_LLM__* (the server starts without; the Keeper cannot answer until set)
+loreweaver serve
 ```
+
+The server reads `.env` from the folder it is started in, and keeps its data in `./data` there unless
+`TRPG_DATA_DIR` names another folder.
 
 When it is ready the server prints one JSON line and keeps running until it is interrupted:
 
@@ -36,13 +41,13 @@ the server cannot use stops it before anything is opened:
 The other commands, from the shell. Each prints one JSON object, so a script can read it:
 
 ```bash
-bun server/src/cli/main.ts key <room> <admin|player|observer> <name>   # a new key; its value is printed once
-bun server/src/cli/main.ts import-world <room> <card-file>             # a SillyTavern card as the room's world
-bun server/src/cli/main.ts packs                                       # the installed packs
-bun server/src/cli/main.ts install <path|https-url|gh:owner/repo[@tag]> [--yes] [--force]   # --force: replace the same id and version
-bun server/src/cli/main.ts uninstall <id>
-bun server/src/cli/main.ts selftest                                    # can this build run a turn end to end
-bun server/src/cli/main.ts --version
+loreweaver key <room> <admin|player|observer> <name>   # a new key; its value is printed once
+loreweaver import-world <room> <card-file>             # a SillyTavern card as the room's world
+loreweaver packs                                       # the installed packs
+loreweaver install <path|https-url|gh:owner/repo[@tag]> [--yes] [--force]   # --force: replace the same id and version
+loreweaver uninstall <id>
+loreweaver selftest                                    # can this build run a turn end to end
+loreweaver --version
 ```
 
 Run `key` and `import-world` while the server is **stopped**: a running server keeps its own copy of
@@ -50,12 +55,12 @@ the key file and of the rooms. A pack installed or uninstalled from the shell is
 server when it next starts. A key names its room; a key for a room that does not exist yet starts
 that room.
 
-### One file instead of a checkout
+### From a checkout
 
-`cd server && bun run build` compiles the server into one executable, `server/dist/loreweaver`, and
-runs its self-test. It takes the same commands (`loreweaver serve`, `loreweaver key …`) and needs no
-Bun on the machine it runs on. Give it its settings as environment variables, or in a `.env` file
-in the folder you start it in.
+With [Bun](https://bun.sh) and a checkout (`git clone`, then `bun install`), every command above is
+`bun server/src/cli/main.ts <command>`, run from the root of the checkout. `cd server && bun run
+build` compiles the same single file the installer brings, `server/dist/loreweaver`, and runs its
+self-test.
 
 The terminal client compiles the same way (`cd clients/tui && bun run compile` →
 `clients/tui/dist/loreweaver-tui`). Outside a checkout, its *Host locally & play* runs the
@@ -108,7 +113,7 @@ User=YOU
 WorkingDirectory=/home/YOU/loreweaver
 EnvironmentFile=/home/YOU/loreweaver/.env
 Environment=TRPG_DATA_DIR=/home/YOU/loreweaver-data
-ExecStart=/home/YOU/.bun/bin/bun server/src/cli/main.ts serve
+ExecStart=/home/YOU/.loreweaver/bin/loreweaver serve
 Restart=on-failure
 RestartSec=10
 
@@ -126,21 +131,25 @@ before it exits.
 
 ## Updating
 
-3.0 has no self-update. Update by hand:
+3.0 has no self-update. Run the installer again, then restart the server:
 
 ```bash
-cd ~/loreweaver && git pull && bun install && sudo systemctl restart loreweaver
+curl -fsSL https://github.com/1A7432/loreweaver/releases/latest/download/install.sh | bash
+sudo systemctl restart loreweaver
 ```
 
+Set `TRPG_RELEASE_TAG` for the installer (`… | TRPG_RELEASE_TAG=v3.0.0 bash`) to install one
+particular release.
+
 The ticket stays the same. A client must share the server's protocol major version: one that is too
-old or too new is refused, with a message saying which side is behind — so update the clients from
-the same checkout.
+old or too new is refused, with a message saying which side is behind — so update the
+clients at the same time, with the same installer.
 
 ## Configuration
 
 All settings are `TRPG_*` environment variables, with `__` between levels
 (`server/src/infra/config.ts` is the one place that reads them; [`.env.example`](../.env.example)
-lists every one). Started with `bun`, the server also reads `.env` from the directory it starts in.
+lists every one). The server also reads `.env` from the directory it starts in.
 
 | Variable | Purpose | Default |
 |---|---|---|

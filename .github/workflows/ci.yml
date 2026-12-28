@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    # v3: the 3.0 rewrite lives on its own long-running branch until it is released.
+    # v3: the branch 3.0 was written on, now merged; checked for as long as work goes there.
     branches: [main, v3]
   pull_request:
 

@@ -14,15 +14,15 @@ corner mean.
 
 ## 1. Get in
 
-Loreweaver 3.0 has no published release yet, so the client runs from a checkout of the repository
-([see the README](../README.md#1-get-the-code)), with [Bun](https://bun.sh) installed:
+Install the terminal client ([the README](../README.md#1-install) has the one-line command for each
+system), then start it:
 
 ```bash
-cd clients/tui && bun run dev
+loreweaver-tui
 ```
 
-The desktop client's 3.0 version (Loreweaver Studio, branch `v3` of its repository) is not released
-yet; this terminal client is the one to use. On the connect screen, paste the two things your room admin sent you:
+The desktop client, Loreweaver Studio, has no 3.0 release yet, and its released version cannot
+connect to a 3.0 server. On the connect screen, paste the two things your room admin sent you:
 
 - a **ticket** — the server's peer-to-peer address, a long string starting with `endpoint`;
 - an **access key** — yours alone, and it is also your identity: there are no accounts and no

@@ -3,19 +3,13 @@
 # updates are separate (enabled repo-wide) and arrive as soon as a CVE lands.
 version: 2
 updates:
-  - package-ecosystem: "uv"
+  # One Bun workspace: server, sdk and the clients share the lockfile at the root.
+  - package-ecosystem: "bun"
     directory: "/"
     schedule:
       interval: "monthly"
     groups:
-      python-deps:
-        patterns: ["*"]
-  - package-ecosystem: "bun"
-    directory: "/clients"
-    schedule:
-      interval: "monthly"
-    groups:
-      client-deps:
+      bun-deps:
         patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -11,319 +11,201 @@ Take them into a full world: dice decide what succeeds, rules keep it honest, an
 
 Neither of you knows the script — **you create the story together.**
 
-Loreweaver is an open-source **engine and open standard for AI-run tabletop RPGs**. You and your friends bring the characters; an AI Keeper reads the module, remembers the world, plays every NPC and guards every clue. What separates it from "chatting with an AI" is that **the dice are real**: checks, damage, sanity and every number on a sheet are rolled and resolved by code, and the model's job is to tell you what that meant. **The AI tells the story. The code keeps the score.**
+Loreweaver is an open-source **engine and open standard for AI-run tabletop RPGs**. You and your friends bring the characters. An AI Keeper reads the module, remembers the world, plays every NPC and keeps the clues until you find them. The dice are real: checks, damage, sanity and every number on a sheet are rolled and worked out by code, and the model tells you what they meant. **The AI tells the story. The code keeps the score.**
 
-A world's rules, lore, cast, interface and staging are all plain files in documented formats rather than features baked into the engine, so a world can be packed up and handed to someone else. The server runs on your own machine. Call of Cthulhu 7e and D&D 5e (SRD) ship with it, and English and Chinese are both first-class.
+The server runs on your own machine and your friends connect to it directly. Call of Cthulhu 7e and D&D 5e (SRD) are included, in English and Chinese.
 
-[![CI](https://github.com/1A7432/loreweaver/actions/workflows/ci.yml/badge.svg)](https://github.com/1A7432/loreweaver/actions/workflows/ci.yml) ![license](https://img.shields.io/badge/license-MIT-green) ![server](https://img.shields.io/badge/server-TypeScript%20%2F%20Bun-black) ![clients](https://img.shields.io/badge/clients-TypeScript%20%2F%20Bun-black) [![protocol](https://img.shields.io/badge/protocol-3.0-informational)](docs/protocol.md)
+[![CI](https://github.com/1A7432/loreweaver/actions/workflows/ci.yml/badge.svg)](https://github.com/1A7432/loreweaver/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/1A7432/loreweaver)](https://github.com/1A7432/loreweaver/releases/latest) ![license](https://img.shields.io/badge/license-MIT-green) [![protocol](https://img.shields.io/badge/protocol-3.0-informational)](docs/protocol.md)
 
-**Links:** [Homepage](https://1a7432.site) · [Play](docs/play.md) · [Author a pack](docs/authoring.md) · [Run a table](docs/operating.md)
+**Links:** [Homepage](https://1a7432.site) · [Play](docs/play.md) · [Run a table](docs/operating.md) · [Author a pack](docs/authoring.md) · [Roadmap](docs/roadmap.md)
 
-> **Honestly:** this is a young project, built mostly by one person working with AI. The deterministic half — dice, rules, sheets, projections — is the solid part, held by more than 5,000 offline tests. How the AI Keeper *behaves* is a separate question: we publish what we measured and promise nothing beyond it. The [status section](#where-this-actually-stands) below says exactly what is proven and what is not.
+> Loreweaver is a young project, built mostly by one person working with AI. What has been tested and what has not is written down in [Where this stands](#where-this-stands).
 
 ---
 
 ## Five minutes to a table
 
-Version 3.0 is a rewrite of Loreweaver on Bun and TypeScript. **There is no published 3.0 release
-yet**: today you run it from a checkout of this repository, with [Bun](https://bun.sh) installed.
-The desktop client, Loreweaver Studio, has its 3.0 version on the `v3` branch of
-[its own repository](https://github.com/1A7432/loreweaver-studio), not released yet (the released
-Studio cannot connect to a 3.0 server); until it is, the terminal client in this repository is how
-you play.
+### 1. Install
 
-### 1. Get the code
+macOS (Apple silicon) and Linux (x64, arm64):
 
 ```bash
-git clone https://github.com/1A7432/loreweaver && cd loreweaver
-bun install
+curl -fsSL https://github.com/1A7432/loreweaver/releases/latest/download/install.sh | bash
 ```
 
-On Windows, run the client in **Windows Terminal** or **WezTerm** — the legacy console host renders
-broken borders and swallows mouse input.
+Windows, in PowerShell:
+
+```powershell
+irm https://github.com/1A7432/loreweaver/releases/latest/download/install.ps1 | iex
+```
+
+This installs two programs, each a single file: `loreweaver-tui`, the terminal client you play in, and `loreweaver`, the server. The installer checks the download against its published checksum and needs no administrator rights. You can also download an archive from the [releases page](https://github.com/1A7432/loreweaver/releases/latest) and unpack it; keep the two programs in the same folder.
+
+There is no build for Intel Macs or for Alpine Linux. There, [run it from source](#from-source).
+
+On Windows, use **Windows Terminal** or **WezTerm**. The old console window draws broken borders and ignores the mouse.
+
+**Have Loreweaver 2 installed?** Read [Coming from 2.x](#coming-from-2x) first.
 
 ### 2. Host
 
 ```bash
-cd clients/tui && bun run dev
+loreweaver-tui
 ```
 
-On the connect screen, choose **⌂ Host locally & play**. There is no step two: it starts the server
-from this checkout (its data goes to the *Local server folder*, `~/.loreweaver/v3` by default), mints
-your admin key, and drops you into the main menu as the room admin.
+Choose **⌂ Host locally & play**. The client starts the server on your machine, makes your admin key and opens the main menu. The server's data is kept in `~/.loreweaver/v3` unless you choose another folder.
 
-**Without a model the server still starts**, and dice, sheets and commands all work; the Keeper
-answers once a model is configured. Copy `.env.example` to `.env` at the root of the checkout and
-set `TRPG_LLM__*` before hosting, or, as the room admin, open **Model** in the main menu at any
-time — the running server switches immediately.
+Then open **Model** in the main menu and enter a provider, a model and an API key. Dice, sheets and commands work without a model, but the Keeper cannot answer until one is set. A capable model matters a great deal: the Keeper does everything through tool calls, and cheap models tend to say "you succeed" without rolling. The [operating guide](docs/operating.md) has advice on models and cost.
 
 ### 3. Invite
 
-Open **Access keys** in the main menu and mint one key per friend. The screen shows the **ticket**
-(a p2p address) and their key together; they paste both on the connect screen, pick a nickname, and
-they're in.
+Open **Access keys** and make one key per friend. Send each of them the **ticket** (your server's address) and their own key. They install the same client, paste both on the connect screen and pick a nickname.
 
-**No domain, no TLS certificate, no port forwarding.** Connections are peer-to-peer over
-[Iroh](https://www.iroh.computer/) — QUIC with NAT hole-punching, relay fallback, end-to-end
-encrypted. The server keeps its identity in its data folder, so the ticket survives restarts: you
-**share it once and it keeps working**. There are no accounts: the key *is* the entrance. Dropped
-connections reconnect on their own.
+You need no domain, certificate or port forwarding. Connections are peer-to-peer over [Iroh](https://www.iroh.computer/), end-to-end encrypted, with a relay when a direct path cannot be made. The ticket stays the same when the server restarts.
 
-An admin key is an administrator credential for its room — it reads keeper-only material and manages
-that room's keys, and model/provider settings are server-wide. Hand admin keys only to people you'd
-hand your laptop to.
+There are no accounts: whoever holds a key is that player. An **admin** key can read the Keeper's secret material and change the model settings of the whole server, so give one only to somebody you would hand your laptop to.
 
 ### 4. Play
 
-Type what your character does, in plain language. When something is uncertain, the Keeper calls for
-a check and the engine rolls it. Three things are worth knowing on turn one:
+Say what your character does, in plain language. When the outcome is uncertain the Keeper asks for a check and the engine rolls it. You can also roll yourself:
 
 ```
-.r 3d6+2          roll dice yourself     ->  ⚄ Alice 3d6+2 11
-.ra spot hidden   make a check           ->  ⚄ Alice 1d100 13 vs 25 -> Success
-?                 open the help overlay  (keys and dice)
+.r 3d6+2          roll dice       ->  ⚄ Alice 3d6+2 11
+.ra spot hidden   make a check    ->  ⚄ Alice 1d100 13 vs 25 -> Success
+?                 open the help
 ```
 
-Both command styles work: the Chinese SealDice one (`.ra 侦查`, `.st 力量50`) and the English
-Avrae style (`/roll 4d6kh3`). The full player walkthrough — keys, panels, success tiers, `.recap` —
-is **[docs/play.md](docs/play.md)**; every command your table has is listed in the room itself
-(`.help`, or F7 in the terminal client), and all of the engine's are in
-[the protocol's command table](docs/protocol.md#68-the-engines-commands).
+Both the Chinese SealDice style (`.ra 侦查`, `.st 力量50`) and the English Avrae style (`/roll 4d6kh3`) work. The player's guide is [docs/play.md](docs/play.md); inside a room, `.help` lists every command.
 
 ---
 
-## How a turn actually works
+## What it does
 
-A Loreweaver table has **four actors**. Only one of them writes fiction, and the one that owns the
-numbers is not a model.
-
-```
-   you type ───────────────────────────────────────────────────────────────────────────────────────┐
-                                                                                                   ▼
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  KP · the Keeper         model, every turn   narration, NPC voices, rulings, what happens next   │
-│  engine                  code, always        dice, sheets, clocks, trackers, validation,         │
-│                                              permissions — and every projection below            │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘
-                                                                                                   │
-   the reply streams to the table ─────────────────────────────────────────────────────────────────┤
-                                                                                                   ▼
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│  Scribe · 书记官         small model,        reconciles the ledger against what was narrated,    │
-│                          every turn          whispers judgment calls into the KP's next turn,    │
-│                                              and classifies the turn's story beat                │
-│  Director · 演出导演     model, on beats     title cards, letters, clippings, audio cues,        │
-│                                              generated art — what the table sees                 │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-The **Scribe** exists because of something that went wrong in a real playtest. A strong storytelling
-model ran an entire module without once updating the game's state: every tracker sat at its starting
-value while the story raced three days ahead. You cannot leave the bookkeeping to a model's good
-intentions, so it got a quiet helper of its own. The Scribe only proposes; the engine checks the
-numbers and pulls anything out of range back in. Re-running the same module with it, the trackers
-kept up with the story and the table rolled several times as many dice.
-
-The **Director** is the newest of the four and the one kept on the shortest leash. Everything it
-produces is seen by players, so it is built the way an NPC is built: all it is given is the same
-player's-eye view of the story that the players get, plus the module's presentation kit. It cannot
-leak what it was never told.
-
-### Every secret leaves by one door
-
-All room content — lore, NPCs, sheets, pregens, trackers, notes — is a `Document` in one table.
-Every document type registers a `project(document, viewer)` hook, and **every outbound surface goes
-through it**. There is one path out, not five, which is the main reason we trust it.
-
-| viewer | sees |
-|---|---|
-| the Keeper | the full document — it has to know the mystery to run it |
-| a player | the projection: no secret lore, no NPC agendas, no keeper-only trackers, no unexposed variable leaves |
-| an NPC / the Director | only its own record and sheet, assembled from nothing else |
-
-One set of tests exists purely to catch leaks: each one names a particular secret and fails if it
-ever comes back out of `project()`. Another forbids `gateway/` and `net/` from reading a stored
-document whole. What none of this proves: that the main Keeper, having been shown a secret so it can run the mystery, never says it out loud. That is
-behaviour, and it is [measured separately](#where-this-actually-stands).
-
----
-
-## What's in the box
-
-**Rule systems are data, not code.** A rule system is one YAML file: what a character sheet looks
-like, how derived stats are computed, which tiers a check can land on, what subsystems exist, which
-dot-commands it answers to, and what all of it is called in each language. The bundled
-CoC 7e / D&D 5e / WoD systems are ordinary rule packs in that same format (`rulepacks/`), compiled
-into the server; the engine itself holds no CoC rules. Check resolution is a small declarative DSL
-over the dice engine:
+**Real dice and real rules.** A rule system is one YAML file: the sheet, the derived stats, the success tiers, the commands and their names in each language. CoC 7e, D&D 5e and World of Darkness are included, and the engine itself contains no rules of any of them. Your own house rules can be a patch of a few lines on top of one:
 
 ```yaml
 resolution:
   roll: 1d100
   target: skill
   ranks:
-    - {id: crit,    when: "roll == 1",              success: true, critical: true}
-    - {id: extreme, when: "roll <= target / 5",     success: true}
-    - {id: hard,    when: "roll <= target / 2",     success: true}
-    - {id: regular, when: "roll <= target",         success: true}
+    - {id: crit,    when: "roll == 1",          success: true, critical: true}
+    - {id: extreme, when: "roll <= target / 5", success: true}
+    - {id: hard,    when: "roll <= target / 2", success: true}
+    - {id: regular, when: "roll <= target",     success: true}
     - {id: fail}
 ```
 
-Dice pools (`7d10>=8`), fudge dice (`4dF`) and exploding dice (`5d6!`) are built into the dice
-engine, so a system that counts successes is data too. In 2.x, anything the DSL couldn't express
-handed off to a sandboxed script; 3.0 does not run that script lane and refuses a rule pack that
-needs one. A module that needs house rules ships a *patch*: `extends: coc7` and only the lines it
-changes.
+**Secrets are filtered by code.** Before anything is sent to a player it passes through one function that removes what that player may not see: secret lore, NPC agendas, the Keeper's private trackers. An NPC is played from its own record only and knows nothing else. The Keeper is the exception. It has to know the whole mystery to run it, so whether it keeps quiet depends on the model.
 
-**The card split (拆卡).** A SillyTavern "heavy card" fuses two things Loreweaver keeps apart: the
-*character* (persona, sheet, memories) and the *world* (hook scripts, variable schemas, executable
-templates). When a player imports the character half, the world machinery is **taken out by the importer
-itself** — and the summary you get back lists exactly what was left behind. World machinery reaches a room only through
-the room admin's own world import (*Import a world card* in the terminal client, or
-`.import world …`), because it reprograms the whole table. Imported variable trees stay off player
-panels until the room admin exposes them (`.var expose`). And the switches a card's frontend scripts
-used to throw are yours to flip at the table: `.lore enable <title>`, or
-`.lore bind <title> | <condition>` to let a variable decide — without ever editing the card.
+**A long campaign is remembered.** Every turn is recorded. When the conversation nears the model's limit, the oldest records are condensed into a running summary and the most recent turns are left alone. `.recap` tells the players the story so far, without spoilers.
 
-**Campaign memory that survives the context window.** Play is recorded as chronicle documents. Once the
-assembled prompt passes 60% of the model's context window, the oldest records are folded in batches
-into a running summary of the campaign until it is back under 40%. The last four turns are never
-folded — a scene still being played isn't history yet — and, when an embedding model is configured,
-folded records go into the search index, so a detail from session 3 can still be found in
-session 12. Players get `.recap` — the same story, with keeper spoiler annotations structurally
-removed by the projection contract.
+**SillyTavern cards import.** A player's card brings in the character: who they are, not the world written around them. The world half of a card, with its lore, comes in only when the room's admin imports it. [docs/cards.md](docs/cards.md) explains what carries over and what does not run.
 
-**A presentation layer, not just a chat log.** Modules can draw their own table. A module emits
-ready-made blocks (meters, badges, choices, images). A pack can declare named panels wired to live
-views, shown or hidden by value with `visible_when`, docked in a sidebar, tray or modal — and the
-server, not the client, decides who is allowed to see each one. A page panel is real HTML for a rich
-client's sandboxed frame, and it must declare a fallback made of the same blocks (or say outright
-that it has none); no client runs pages yet, so the terminal client draws the fallback. Above all of that sit the Stage Director's
-performance templates — `title_card`, `letter`, `clipping`, `image`, `text` — which a rich client
-draws as a letter or a title card and a terminal client prints as a few lines. The author writes one
-version either way.
-
-**Three audio layers.** `bgm`, `ambience` and `sfx` are separate lanes with their own play/stop/fade
-state, replayed on join. A pack ships its audio; the room admin cues it by hand, or the Director does it
-on a beat.
-
-**Self-hosted, serverless in the ops sense.** There is no cloud, no account system, no reverse
-proxy, no certificate. The server is a process on your machine; friends dial a ticket over p2p QUIC.
-Your campaign database, your module files, your keys, your media — all local.
-
-**A whole campaign travels as one file.** Modules, skills, rule packs, cards, panels, a presentation
-kit and media bundle into a single `.lwpack` zip:
+**Modules can change the table.** A pack can add its own code, commands, panels, pictures, letters, title cards, music and sound effects. It is one `.lwpack` file that can be shared from any Git release:
 
 ```bash
-bun server/src/cli/main.ts pack my-campaign/             # -> <id>-<version>.lwpack + its sha256
-bun server/src/cli/main.ts install gh:owner/repo --yes   # or a local path, or an https URL
+loreweaver install gh:owner/repo          # shows what the pack contains and whether it runs code
+loreweaver install gh:owner/repo --yes    # installs it
 ```
 
-Installs print a trust card first — what the pack contains, whether it runs code and which modules,
-the rule systems, skills, cards and panels it adds, how many megabytes of assets, and what it ignores
-— and validate the whole pack before writing anything; without `--yes` that card is all you get.
-A module is real code that runs in the server's process, so a pack is installed by whoever runs the
-server, or by a room admin from the table (`.pack install`); installing enables nothing until an
-admin enables it in a room. Git releases are the registry: there is no central store to submit to,
-and nobody (us included) sits between an author and their readers.
+A module's code runs on your machine without a sandbox, so install packs only from people you trust. An installed pack does nothing until a room's admin enables it.
+
+**It is yours.** There is no cloud service and no account. The campaign, the keys and the pictures stay in a folder on your machine. What does leave it is what you send to a model provider; see [Security](#security).
+
+### Who does what in a turn
+
+| | what it is | what it does |
+|---|---|---|
+| **Keeper** | your main model, every turn | tells the story, speaks for the NPCs, decides what happens next |
+| **Engine** | code | dice, sheets, clocks, permissions, and what each player may see |
+| **Scribe** | a model, after a player's turn | compares the game's records with what was just told and proposes corrections, which the engine checks |
+| **Stage Director** | a model, at turning points | title cards, letters, music cues and pictures, working only from what the players have already seen |
+
+The Scribe exists because of a real session in which the Keeper told three days of story and never updated a single tracker.
 
 ---
 
-## Where this actually stands
+## Where this stands
 
-**Solid.** The deterministic engine: dice, check tiers, sheets and derived stats, rule validation on
-every path that writes a number, the clock, permissions, the one place documents are filtered before
-they go out, packs and their integrity checks, the protocol. More than 4,900 server tests plus about
-400 client and SDK tests run fully offline, with a scripted model and seeded dice — no network, no
-keys. Building the single-file server runs its own self-test: a real turn, end to end, over a
-scripted model.
+**Tested by code.** Dice, success tiers, sheets, permissions, the filtering of secrets, packs and the protocol are covered by more than 5,000 server tests and nearly 500 for the clients and the module SDK. They run offline with a scripted model. Before a release is published, its server plays one whole turn on each platform, with a scripted model.
 
-**Measured, not proven.** Whether a *live* model behaves is a different question, and green CI must
-not be read as answering it. A live-model run (`server/eval/playtest.ts`) seats scripted players at
-a real model; a second real-model judge reads everything the table saw this turn against the world's
-keeper-only material (a legitimately earned reveal is not a leak, and an unreachable judge counts as
-a leak), every turn is checked for dice-first misses, and every tool call is logged with its
-arguments and result. It is run by hand, one session at a time, and there is no nightly run for 3.0
-yet. Results are per model and per run, not a standing guarantee.
+**Measured with real models.** Whether a live model keeps a secret and rolls before it narrates is a different question, and passing tests do not answer it. We run scripted players against real models by hand, with a second model checking every turn for leaked secrets. The results hold for that model and that session. They are not a guarantee.
 
-**Young.** Networked multiplayer is comfortable for a table of friends but has rough edges. 3.0 has
-no published release yet, and neither has the desktop client's 3.0 version
-([companion repo](https://github.com/1A7432/loreweaver-studio), branch `v3`). The flagship module is in development. The forward plan, the open design
-questions, and where help is most wanted: **[docs/roadmap.md](docs/roadmap.md)**.
+**Not done before 3.0.0.** No full campaign has been played on the final 3.0.0 build, and the server has not been left running under test for a day or more. If you hit something, please [open an issue](https://github.com/1A7432/loreweaver/issues).
+
+**Not available yet.** The desktop client, [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio), supports 3.0 in its source code but has no 3.0 release; the released version 0.1.0 cannot connect to a 3.0 server. There is no self-update: run the installer again to update. The [roadmap](docs/roadmap.md) lists the rest.
+
+## Coming from 2.x
+
+3.0 is a rewrite in TypeScript, not an update. It does not open 2.x rooms, saves, packs or modules, and a 2.x client cannot join a 3.0 table. SillyTavern cards still import. The QQ bridge, Docker and a number of smaller features were not carried over; the [roadmap](docs/roadmap.md#not-in-30-yet) has the full list.
+
+On a machine with 2.x, the installer says so and asks before it does anything. If you go ahead, 2.x stays: its command is kept as `loreweaver.old`, and its files and data are not touched. To install 2.x again:
+
+```bash
+curl -fsSL https://github.com/1A7432/loreweaver/releases/download/v2.6.0/install.sh | bash
+```
+
+The 2.x source is at the tag [`v2.6.0`](https://github.com/1A7432/loreweaver/tree/v2.6.0).
 
 ---
 
 ## For developers
 
-```bash
-bun install                                         # once, at the repository root (one workspace)
-bun server/src/cli/main.ts serve                    # the p2p server; prints its ticket, and an admin key the first time
-bun server/src/cli/main.ts key main player Alice    # another key for the room `main` (with the server stopped)
-```
+### From source
 
-`serve` prints one JSON line when it is ready — `{"ok":true,"version":"3.0.0","ticket":"endpoint…","notes":[…]}`,
-plus `"first_key"` on a fresh data directory — and runs until interrupted. Plug in a real model by
-copying `.env.example` to `.env` (Bun reads it from the directory you start in):
-
-```
-TRPG_LLM__PROVIDER=deepseek   TRPG_LLM__API_KEY=sk-…
-TRPG_LLM__CHAT_MODEL=deepseek-v4-pro   TRPG_LLM__REASONING_EFFORT=high
-```
-
-The server speaks three wires: OpenAI-compatible Chat Completions, Anthropic's Messages API and
-OpenAI's Responses API. `openai`, `anthropic`, `deepseek`, `openrouter` and `moonshot` are presets;
-any other endpoint works by giving its base URL. Switch models mid-game with
-`.model set <provider> [model]` — no restart. **Model capability matters a lot**: the Keeper does
-everything through tool calls, and budget models tend to say "you succeed" without ever rolling. See
-**[docs/operating.md](docs/operating.md)** for the model, quota and prompt-cache guide.
-
-**Tests, all offline:**
+You need [Bun](https://bun.sh).
 
 ```bash
-cd server && bun run check            # type check + the server's tests
+git clone https://github.com/1A7432/loreweaver && cd loreweaver
+bun install
+cd clients/tui && bun run dev                       # the terminal client; it hosts from this checkout
+```
+
+Or run the server by itself, from the root of the checkout:
+
+```bash
+cp .env.example .env                                # the model and other settings
+bun server/src/cli/main.ts serve                    # prints its ticket and, the first time, an admin key
+bun server/src/cli/main.ts key main player Alice    # another key for the room `main`, with the server stopped
+```
+
+The server works with OpenAI-compatible Chat Completions, Anthropic's Messages API and OpenAI's Responses API. `openai`, `anthropic`, `deepseek`, `openrouter` and `moonshot` are ready-made settings; for any other service, give its address. `.model set <provider> [model]` changes the model during a game.
+
+### Tests
+
+All of them run offline.
+
+```bash
+cd server && bun run check            # type check and tests
 cd sdk && bun run check               # the module SDK
-cd clients/protocol && bun test       # protocol package
-cd clients/tui && bun run check       # terminal client
-cd server && bun run build            # the single-file server, then its self-test
+cd clients/protocol && bun run test   # the protocol package
+cd clients/tui && bun run check       # the terminal client
+cd server && bun run build            # the single-file server and its self-test
 ```
 
-**Layout:**
+### Layout
 
 ```
 server/src/   infra < core < agent < gateway < net, plus cli/ and worker/
-              infra     store · config · i18n · llm · media · packs · recall
-              core      deterministic engine: dice, rule packs, sheets, documents, packs, panels
-              agent     the Keeper's turn, its tools and prompt, the NPC / Scribe / Director / fold lanes
-              gateway   rooms, commands, packs in a room, the word filter
-              net       Iroh p2p + sessions, the keystore
-              worker    module code: one worker per room
-sdk/          the module SDK          clients/   protocol · tui
+              infra     storage, settings, languages, model clients, media, packs
+              core      dice, rule systems, sheets, documents, panels: no model calls here
+              agent     the Keeper's turn, its tools and prompt, and the other model roles
+              gateway   rooms, commands, views
+              net       connections and keys
+              worker    module code, one worker thread per room
+sdk/          the module SDK
+clients/      protocol (the protocol package) and tui (the terminal client)
 ```
 
-Layer contracts, the iron rules, and how to add a rule pack / provider / tool / client:
-**[AGENTS.md](AGENTS.md)**.
+[AGENTS.md](AGENTS.md) has the architecture and the rules a change must respect.
 
-**Building a client or a bot?** The protocol is open and versioned:
-**[docs/protocol.md](docs/protocol.md)** (3.0). Typed frames, a decoder and a reference client
-session are in [`clients/protocol`](clients/protocol), published to npm as
-[`loreweaver-protocol`](https://www.npmjs.com/package/loreweaver-protocol), whose `major.minor`
-tracks the protocol version; the 3.0 package is not on npm yet.
+**Writing a client or a bot?** The protocol is open and versioned: [docs/protocol.md](docs/protocol.md). Types, a decoder and a reference client session are on npm as [`loreweaver-protocol`](https://www.npmjs.com/package/loreweaver-protocol).
 
-**Writing a module?** A module is a TypeScript file shipped in a pack; the contract and a test host
-are in **[sdk/README.md](sdk/README.md)**.
+**Writing a module?** Start with [docs/authoring.md](docs/authoring.md), then [sdk/README.md](sdk/README.md).
 
-**Running a persistent server?** Most tables run p2p off a laptop; for a 24/7 game, see
-**[docs/deploy.md](docs/deploy.md)** (systemd unit, keys, backups, trust boundaries).
+**Running a server around the clock?** [docs/deploy.md](docs/deploy.md).
 
-## Standards
-
-The formats Loreweaver reads are specified on their own, in **[docs/lwf/](docs/lwf/README.md)**:
-the Loreweaver World Format (LWF). It covers the `.lwpack` container (with bundled modules), cards
-and the world/character split, rule packs, skills, and module panels — the pack and panel formats as
-3.0 drafts, the rest as LWF 2.0; the wire protocol is its sixth part. This engine is the reference
-implementation. [loreweaver-dsh](https://github.com/1A7432/loreweaver-dsh) is a second, independent
-implementation of the rule pack format, checked against tables exported from this engine. The spec
-text is licensed CC BY 4.0.
+**Implementing the formats?** Packs, cards, rule systems, skills and panels are specified separately as the Loreweaver World Format, in [docs/lwf/](docs/lwf/README.md) (CC BY 4.0). This engine is the reference implementation; [loreweaver-dsh](https://github.com/1A7432/loreweaver-dsh) is an independent implementation of the rule system format.
 
 ## Documentation map
 
@@ -346,7 +228,7 @@ Every page above except `AGENTS.md`, `sdk/README.md`, the format specification a
 ## Contributing
 
 PRs and issues welcome. Before submitting, get these green: `bun run check` in `server/`, `sdk/` and
-`clients/tui/`, `bun test` in `clients/protocol/`, and `bun run build` in `server/`. Respect the
+`clients/tui/`, `bun run test` in `clients/protocol/`, and `bun run build` in `server/`. Respect the
 iron rules in [AGENTS.md](AGENTS.md) — above all, every user-facing string comes from a catalog in
 both languages, and information isolation is never broken. Rules content must be openly licensed
 (SRD / Miskatonic Repository); bring your own modules at runtime. Where help is needed most is listed

@@ -10,13 +10,13 @@
 
 ## 1. 进房间
 
-Loreweaver 3.0 还没有发布版本，所以客户端要从仓库源码里运行（见 [README](../README.zh.md#1-取代码)），机器上需要装好 [Bun](https://bun.sh)：
+先装好终端客户端（各系统的安装命令见 [README](../README.zh.md#1-安装)），然后启动它：
 
 ```bash
-cd clients/tui && bun run dev
+loreweaver-tui
 ```
 
-桌面客户端 Loreweaver Studio 的 3.0 版本（它仓库的 `v3` 分支）还没有发布，先用这个终端客户端。在连接界面里，把房间管理员发你的两样东西贴进去：
+桌面客户端 Loreweaver Studio 还没有发布 3.0 的版本，已发布的版本连不上 3.0 的服务器。在连接界面里，把房间管理员发你的两样东西贴进去：
 
 - **ticket**——服务器的 p2p 地址，一长串，以 `endpoint` 开头；
 - **钥匙**——只属于你的那一把。它同时也是你的身份，这里没有账号，也没有密码。

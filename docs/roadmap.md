@@ -18,7 +18,8 @@ permission to use.
 
 3.0 rebuilds Loreweaver on Bun in strict TypeScript, as a new project: a new wire protocol (3.0),
 with no compatibility with 2.x on the wire, in the room database, or in pack and module formats.
-SillyTavern card import carried over. The 2.x Python server has been removed from this branch.
+SillyTavern card import carried over. The 2.x Python server is no longer in the repository; its last
+release is [v2.6.0](https://github.com/1A7432/loreweaver/tree/v2.6.0).
 What the rewrite has in place:
 
 - **One workspace.** The server, the module SDK, the protocol package and the terminal client are one
@@ -52,14 +53,15 @@ What the rewrite has in place:
 
 ## Not in 3.0 yet
 
-- **A release.** No 3.0 build has been published yet, so today you run it from a checkout with Bun.
-  What a release is made of exists — the server and the terminal client as one file each, the
-  installers, the workflow that builds them ([releasing.md](releasing.md)) — but none has been cut,
-  and there is no self-update. The `loreweaver-protocol` package on npm is still 2.6; the 3.0
-  package is in this repository.
-- **The desktop client.** Loreweaver Studio's 3.0 version is on the `v3` branch of its own
-  repository and has not been released; the released Studio cannot connect to a 3.0 server.
-- **Running pages.** Panels that are HTML pages are listed and served; Studio's 3.0 branch runs
+- **Long tests of the release itself.** 3.0.0 went out without a full campaign played on the final
+  build and without a server left running under test for a day or more. Both are to be done, and what
+  they find fixed.
+- **Self-update.** Updating means running the installer again. There are no builds for Intel Macs or
+  Alpine Linux, and nothing is signed or notarised.
+- **The desktop client.** Loreweaver Studio supports 3.0 in its source code but has no 3.0 release; its
+  released version 0.1.0 cannot connect to a 3.0 server.
+- **The module SDK on npm.** A module's tests need a checkout of this repository.
+- **Running pages.** Panels that are HTML pages are listed and served; Studio's 3.0 code runs
   them, the terminal client draws their fallback. Panels a room publishes at run time are reserved,
   not built. The protocol's `features` and `caps` lists are empty, and some signals (`turn.activity`,
   `turn.round`, `notice.spinner`) are defined but not sent — [protocol.md §14](protocol.md#14-not-in-30-yet).
@@ -75,11 +77,8 @@ What the rewrite has in place:
 
 ## Near-term
 
-- **A first 3.0 release**, with the single-file server built for each platform, so a table can play
-  without a checkout.
-- **The desktop client on 3.0.** [loreweaver-studio](https://github.com/1A7432/loreweaver-studio) is
-  the graphical client and card/pack studio; until it speaks protocol 3.0, the terminal client is
-  how you play.
+- **A 3.0 release of the desktop client.** [loreweaver-studio](https://github.com/1A7432/loreweaver-studio)
+  is the graphical client and card/pack studio; until it is out, the terminal client is how you play.
 - **Multiplayer polish.** Smooth off the remaining rough edges of networked play, so a room among
   people who trust each other is genuinely comfortable.
 - **A flagship module.** The formats are only worth as much as the first serious thing built on
@@ -123,4 +122,4 @@ Worth saying plainly, because a green CI badge is easy to read too generously. T
 
 ## How to help
 
-Pick anything above. Before a PR, `bun run check` in `server/`, `sdk/` and `clients/tui/`, `bun test` in `clients/protocol/` and `bun run build` in `server/` must pass, and the iron rules in [AGENTS.md](../AGENTS.md) must hold: no user-facing string is hardcoded, anything the code should decide is never handed to the model, and information isolation is never broken.
+Pick anything above. Before a PR, `bun run check` in `server/`, `sdk/` and `clients/tui/`, `bun run test` in `clients/protocol/` and `bun run build` in `server/` must pass, and the iron rules in [AGENTS.md](../AGENTS.md) must hold: no user-facing string is hardcoded, anything the code should decide is never handed to the model, and information isolation is never broken.

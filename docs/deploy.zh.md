@@ -2,18 +2,22 @@
 
 # 部署 Loreweaver
 
-绝大多数桌都是**从一台笔记本上 p2p 开的**——在终端客户端的连接界面点一下「本地开服并开玩」，或者跑一句 `bun server/src/cli/main.ts serve`（见 [README](../README.zh.md)）。这一页讲的是**常驻服务器**：7×24 开着的局，加一个固定的 ticket。Loreweaver 走 **Iroh** 的点对点 QUIC，用 ticket 拨号，**不需要域名、证书、端口转发或者反向代理**。玩家拿房间管理员发的钥匙进来，没有账号系统。没有 Docker 镜像，3.0 也没有 WebSocket 通道。
+绝大多数桌都是**从一台笔记本上 p2p 开的**——在终端客户端的连接界面点一下「本地开服并开玩」（见 [README](../README.zh.md)）。这一页讲的是**常驻服务器**：7×24 开着的局，加一个固定的 ticket。Loreweaver 走 **Iroh** 的点对点 QUIC，用 ticket 拨号，**不需要域名、证书、端口转发或者反向代理**。玩家拿房间管理员发的钥匙进来，没有账号系统。没有 Docker 镜像，3.0 也没有 WebSocket 通道。
 
-3.0 还没有发布版本：服务器要从源码运行，机器上需要装好 [Bun](https://bun.sh)。
+[安装脚本](../README.zh.md#1-安装)会把服务器装成一个文件 `loreweaver`，机器上不需要 Bun，也不需要源码。
 
 ## 直接跑起来
 
 ```bash
-git clone https://github.com/1A7432/loreweaver && cd loreweaver
-bun install
-cp .env.example .env          # 然后填 TRPG_LLM__*（不填也能启动，只是守秘人回不了话）
-bun server/src/cli/main.ts serve
+curl -fsSL https://github.com/1A7432/loreweaver/releases/latest/download/install.sh | bash
+mkdir -p ~/loreweaver && cd ~/loreweaver
+curl -fsSL https://raw.githubusercontent.com/1A7432/loreweaver/main/.env.example -o .env
+chmod 600 .env                # 里面会有你的 API key
+# 编辑 .env，填 TRPG_LLM__*（不填也能启动，只是守秘人回不了话）
+loreweaver serve
 ```
+
+服务器从启动它的那个文件夹读 `.env`，数据也默认放在那里的 `./data`，想换地方就设 `TRPG_DATA_DIR`。
 
 就绪时服务器打印一行 JSON，然后一直跑到被中断：
 
@@ -26,20 +30,20 @@ bun server/src/cli/main.ts serve
 其他命令在 shell 里跑，每条都打印一个 JSON 对象，方便脚本读：
 
 ```bash
-bun server/src/cli/main.ts key <room> <admin|player|observer> <name>   # 新签一把钥匙；它的值只打印这一次
-bun server/src/cli/main.ts import-world <room> <card-file>             # 把一张酒馆卡导入成房间的世界
-bun server/src/cli/main.ts packs                                       # 已安装的内容包
-bun server/src/cli/main.ts install <path|https-url|gh:owner/repo[@tag]> [--yes] [--force]   # --force：替换 id 和版本都相同的已装内容包
-bun server/src/cli/main.ts uninstall <id>
-bun server/src/cli/main.ts selftest                                    # 这个构建能不能把一个回合完整跑通
-bun server/src/cli/main.ts --version
+loreweaver key <room> <admin|player|observer> <name>   # 新签一把钥匙；它的值只打印这一次
+loreweaver import-world <room> <card-file>             # 把一张酒馆卡导入成房间的世界
+loreweaver packs                                       # 已安装的内容包
+loreweaver install <path|https-url|gh:owner/repo[@tag]> [--yes] [--force]   # --force：替换 id 和版本都相同的已装内容包
+loreweaver uninstall <id>
+loreweaver selftest                                    # 这个构建能不能把一个回合完整跑通
+loreweaver --version
 ```
 
 `key` 和 `import-world` 要在服务器**停着**的时候跑：正在运行的服务器手里有一份自己的钥匙文件和房间。从 shell 装上或卸掉的内容包，正在运行的服务器要下次启动才看得到。钥匙上写着房间名；给一个还不存在的房间签钥匙，那个房间就开起来了。
 
-### 用一个文件代替整份源码
+### 从源码运行
 
-`cd server && bun run build` 会把服务器编成一个可执行文件 `server/dist/loreweaver`，并跑一遍它的自检。命令都一样（`loreweaver serve`、`loreweaver key …`），运行它的机器上不需要装 Bun。设置用环境变量给它，或者写在启动它的那个文件夹里的 `.env` 文件里。
+装好 [Bun](https://bun.sh)，取一份源码（`git clone`，再 `bun install`），上面的每条命令都可以写成 `bun server/src/cli/main.ts <命令>`，在源码根目录下跑。`cd server && bun run build` 会编出和安装脚本带来的一样的单个文件 `server/dist/loreweaver`，并跑一遍它的自检。
 
 终端客户端也能这样编（`cd clients/tui && bun run compile` → `clients/tui/dist/loreweaver-tui`）。不在源码目录里运行时，它的「本地开服并开玩」跑的是和它放在同一个文件夹里的 `loreweaver`；没有的话是 `TRPG_LOCAL_SERVER_BIN` 指的那个；再没有就是 `<本地服务器目录>/server-bin/loreweaver`。一次发布就是每个平台这两个文件，外加把它们装到一起的安装脚本——见 [releasing.md](releasing.md)。
 
@@ -72,7 +76,7 @@ User=YOU
 WorkingDirectory=/home/YOU/loreweaver
 EnvironmentFile=/home/YOU/loreweaver/.env
 Environment=TRPG_DATA_DIR=/home/YOU/loreweaver-data
-ExecStart=/home/YOU/.bun/bin/bun server/src/cli/main.ts serve
+ExecStart=/home/YOU/.loreweaver/bin/loreweaver serve
 Restart=on-failure
 RestartSec=10
 
@@ -89,17 +93,20 @@ journalctl -u loreweaver -f       # 跟日志——就绪那一行（ticket、�
 
 ## 更新
 
-3.0 没有自更新。手动更新：
+3.0 没有自更新。再跑一遍安装脚本，然后重启服务器：
 
 ```bash
-cd ~/loreweaver && git pull && bun install && sudo systemctl restart loreweaver
+curl -fsSL https://github.com/1A7432/loreweaver/releases/latest/download/install.sh | bash
+sudo systemctl restart loreweaver
 ```
 
-ticket 不变。客户端的协议主版本号必须和服务器一致：太旧或太新的客户端会被拒绝，并告诉你是哪一边落后了——所以客户端也从同一份源码更新。
+想装指定的版本，给安装脚本设 `TRPG_RELEASE_TAG`（`… | TRPG_RELEASE_TAG=v3.0.0 bash`）。
+
+ticket 不变。客户端的协议主版本号必须和服务器一致：太旧或太新的客户端会被拒绝，并告诉你是哪一边落后了——所以客户端也要用同一个安装脚本一起更新。
 
 ## 配置
 
-所有设置都是 `TRPG_*` 环境变量，层级之间用 `__` 连接（读它们的只有 `server/src/infra/config.ts` 一处；[`.env.example`](../.env.example) 全列出来了）。用 `bun` 启动时，服务器还会读启动目录下的 `.env`。
+所有设置都是 `TRPG_*` 环境变量，层级之间用 `__` 连接（读它们的只有 `server/src/infra/config.ts` 一处；[`.env.example`](../.env.example) 全列出来了）。服务器还会读启动目录下的 `.env`。
 
 | 变量 | 用途 | 默认 |
 |---|---|---|

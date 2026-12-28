@@ -284,8 +284,8 @@ event, which also clears its scrollback, so a fresh start looks fresh on every s
 
 ### Updating
 
-3.0 has no self-update. To update a server run from a checkout: stop it, `git pull`, `bun install`,
-start it again. The ticket does not change. A client and a server must share the protocol's major
+3.0 has no self-update. To update: stop the server, run the installer again and start it (from a
+checkout: `git pull`, `bun install`). The ticket does not change. A client and a server must share the protocol's major
 version: a client that is too old or too new is refused with a message saying which side is behind.
 
 ---
