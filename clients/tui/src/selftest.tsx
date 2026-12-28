@@ -4,13 +4,15 @@
  * and closed). It needs no terminal and no network, so a release build runs it on every platform
  * before it is packaged. The answer is one JSON object, for a script.
  */
-import { testRender } from "@opentui/react/test-utils"
-import { act } from "react"
+import { createTestRenderer } from "@opentui/core/testing"
+import { createRoot } from "@opentui/react"
 import { defaultLoadIroh, type LoadIroh } from "./irohLink"
 import { resolveClientVersion } from "./version"
 
 /** What the off-screen frame must show. */
 const MARK = "loreweaver selftest"
+/** React draws when it is ready, not when it is told to: how long the frame may take. */
+const RENDER_TIMEOUT_MS = 5_000
 
 export interface SelftestStep {
   readonly step: "render" | "transport"
@@ -30,19 +32,22 @@ function detailOf(error: unknown): string {
 }
 
 async function render(): Promise<void> {
-  // `act`: the off-screen renderer is React's test environment, which reports an update made outside one.
-  let harness!: Awaited<ReturnType<typeof testRender>>
-  await act(async () => {
-    harness = await testRender(<text>{MARK}</text>, { width: 40, height: 3 })
-  })
+  // The client's own way of drawing (index.tsx), into a renderer with no terminal. Not React's
+  // `act`: a compiled build carries React's production half, which has none.
+  const harness = await createTestRenderer({ width: 40, height: 3 })
+  const root = createRoot(harness.renderer)
   try {
-    await act(async () => {
+    root.render(<text>{MARK}</text>)
+    const deadline = Date.now() + RENDER_TIMEOUT_MS
+    for (;;) {
       await harness.renderOnce()
-    })
-    const frame = harness.captureCharFrame()
-    if (!frame.includes(MARK)) throw new Error("the frame does not show what was drawn")
+      if (harness.captureCharFrame().includes(MARK)) return
+      if (Date.now() >= deadline) throw new Error("the frame does not show what was drawn")
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
   } finally {
-    act(() => harness.renderer.destroy())
+    root.unmount()
+    harness.renderer.destroy()
   }
 }
 
