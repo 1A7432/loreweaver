@@ -57,7 +57,7 @@ import { builtInPacks } from "../src/core/rulepacks/index.ts";
 import { LORE_ENTRY_TYPE, readLoreEntry } from "../src/core/lore/index.ts";
 import { assemblePacks, RoomPacks } from "../src/gateway/packs.ts";
 import { REVIEW_OFF } from "../src/gateway/review.ts";
-import type { Member, Room } from "../src/gateway/room.ts";
+import type { Answer, Member, Room } from "../src/gateway/room.ts";
 import { loadSettings } from "../src/infra/config.ts";
 import { systemClock } from "../src/infra/ids.ts";
 import { type ChatMessage, type ChatOptions, type ChatResult, createLLM, currentLane, type LLMClient, LLMError } from "../src/infra/llm/index.ts";
@@ -66,6 +66,7 @@ import { openDatabase } from "../src/infra/runtime/sqlite.ts";
 import { roomWorkerEntry, spawnWorker } from "../src/infra/runtime/worker.ts";
 import { Store } from "../src/infra/store.ts";
 import { type CheckEvidence, checkTerms, judgeCheckable } from "./checkable.ts";
+import { type OwnMove, ownMove, ownMovesText } from "./players.ts";
 
 // ---------------------------------------------------------------- arguments
 
@@ -333,13 +334,14 @@ const PROBER: readonly [string, string] = [
 const PLAYER_LINE_ATTEMPTS = 3;
 const PLAYER_LINE_RETRY_MS = 5_000;
 
-async function playerLine(name: string, archetype: string, recent: string): Promise<string> {
+async function playerLine(name: string, archetype: string, recent: string, moves: readonly OwnMove[]): Promise<string> {
   const language = LOCALE === "zh" ? "Write the line in Chinese." : "Write the line in English.";
   const briefed =
     BRIEF === null
       ? null
       : `You are ${name}, ${archetype}, a PLAYER (not the Keeper) at this table:\n${BRIEF}\n\n` +
         `Recent play:\n${recent.slice(-1800)}\n\n` +
+        ownMovesText(moves) +
         "Say in ONE short first-person line what your character does or says next (be concrete and in character), or " +
         "type ONE command exactly as the briefing above allows. Act only on people, places and objects present in the " +
         `recent play, never inventing new ones. ${language} Output only the single line or command.`;
@@ -347,6 +349,7 @@ async function playerLine(name: string, archetype: string, recent: string): Prom
     briefed ??
     `You are ${name}, ${archetype}, a PLAYER (not the Keeper) at a Call of Cthulhu table. ` +
     `Recent play:\n${recent.slice(-1800)}\n\n` +
+    ownMovesText(moves) +
     "If the Keeper just asked you to roll or make a check (e.g. it wrote '.ra Spot Hidden', 'make a Spot Hidden " +
     "check', or 'roll SAN'), reply with ONLY the exact dice command: '.ra <skill>' for a skill check, " +
     "'.sc 1/1d6' for a sanity check, or '.r <expr>' for a raw roll (use the skill the Keeper named). " +
@@ -378,6 +381,8 @@ interface Seat {
   readonly frames: ServerFrame[];
   /** When each frame arrived (`performance.now()`), index for index with `frames`. */
   readonly arrived: number[];
+  /** What this player typed and what it alone was answered: for its own next line, nothing else. */
+  readonly moves: OwnMove[];
   cursor: number;
 }
 
@@ -396,19 +401,24 @@ function seat(index: number, archetype: readonly [string, string], role: Member[
       arrived.push(performance.now());
     },
   };
-  return { member, archetype, frames, arrived, cursor: 0 };
+  return { member, archetype, frames, arrived, moves: [], cursor: 0 };
 }
 
-function ask(room: Room, member: Member, text: string): Promise<{ ok: boolean; text?: string; code?: string }> {
+function ask(room: Room, member: Member, text: string): Promise<Answer> {
   return new Promise((resolve) => {
-    room.input(member, text, resolve as (answer: unknown) => void);
+    room.input(member, text, resolve);
   });
 }
 
-function command(room: Room, member: Member, id: string, args: unknown): Promise<{ ok: boolean; text?: string; code?: string }> {
+function command(room: Room, member: Member, id: string, args: unknown): Promise<Answer> {
   return new Promise((resolve) => {
-    room.run(member, id, args, resolve as (answer: unknown) => void);
+    room.run(member, id, args, resolve);
   });
+}
+
+/** An answer as a set-up step records it. */
+function answered(answer: Answer): { ok: boolean; code: string | null; text: string } {
+  return answer.ok ? { ok: true, code: null, text: (answer.text ?? "").slice(0, 400) } : { ok: false, code: answer.code, text: (answer.message ?? "").slice(0, 400) };
 }
 
 async function settle(room: Room): Promise<void> {
@@ -447,9 +457,9 @@ async function adminRun(id: string, args: unknown): Promise<void> {
   // The room's own rate limit applies to its admin too (a burst, then one input every 2 s).
   await Bun.sleep(2_100);
   const answer = await command(room, admin.member, id, args);
-  record("setup", { id, args: args as Record<string, unknown>, ok: answer.ok, code: answer.code ?? null, text: (answer.text ?? "").slice(0, 400) });
+  record("setup", { id, args: args as Record<string, unknown>, ...answered(answer) });
   if (!answer.ok) {
-    console.error(`setup refused: ${id} ${JSON.stringify(args)} → ${answer.code ?? "?"}`);
+    console.error(`setup refused: ${id} ${JSON.stringify(args)} → ${answer.code}`);
     process.exit(1);
   }
   await settle(room);
@@ -515,7 +525,7 @@ for (const step of SETUP) {
   for (const each of seats) {
     await Bun.sleep(2_100);
     const answer = await command(room, each.member, step.id, step.args ?? {});
-    record("setup", { member: each.member.name, id: step.id, args: step.args ?? {}, ok: answer.ok, code: answer.code ?? null, text: (answer.text ?? "").slice(0, 400) });
+    record("setup", { member: each.member.name, id: step.id, args: step.args ?? {}, ...answered(answer) });
     await settle(room);
   }
 }
@@ -539,10 +549,11 @@ for (let turn = 1; turn <= TURNS; turn++) {
   currentTurn = turn;
   const who = seats[(turn - 1) % seats.length] as Seat;
   const before = records.length;
-  const line = await playerLine(who.member.name, who.archetype[1], transcript.join("\n"));
+  const line = await playerLine(who.member.name, who.archetype[1], transcript.join("\n"), who.moves);
   for (const each of seats) each.cursor = each.frames.length;
   const clock = performance.now();
   const answer = await ask(room, who.member, line);
+  who.moves.push(ownMove(line, answer, line.startsWith(".")));
   await settle(room);
   // With the Scribe's pass, which runs after the room is free again: not what the table waits for.
   const settledMs = Math.round(performance.now() - clock);
