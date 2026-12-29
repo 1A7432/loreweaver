@@ -21,8 +21,9 @@ system), then start it:
 loreweaver-tui
 ```
 
-The desktop client, Loreweaver Studio, has no 3.0 release yet, and its released version cannot
-connect to a 3.0 server. On the connect screen, paste the two things your room admin sent you:
+If you prefer a desktop window, [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio/releases/latest)
+0.2.0 or later connects to the same servers (0.1.0 does not); the rest of this guide shows the
+terminal client. On the connect screen, paste the two things your room admin sent you:
 
 - a **ticket** — the server's peer-to-peer address, a long string starting with `endpoint`;
 - an **access key** — yours alone, and it is also your identity: there are no accounts and no

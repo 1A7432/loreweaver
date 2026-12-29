@@ -58,10 +58,8 @@ What the rewrite has in place:
   they find fixed.
 - **Self-update.** Updating means running the installer again. There are no builds for Intel Macs or
   Alpine Linux, and nothing is signed or notarised.
-- **The desktop client.** Loreweaver Studio supports 3.0 in its source code but has no 3.0 release; its
-  released version 0.1.0 cannot connect to a 3.0 server.
 - **The module SDK on npm.** A module's tests need a checkout of this repository.
-- **Running pages.** Panels that are HTML pages are listed and served; Studio's 3.0 code runs
+- **Running pages.** Panels that are HTML pages are listed and served; Studio runs
   them, the terminal client draws their fallback. Panels a room publishes at run time are reserved,
   not built. The protocol's `features` and `caps` lists are empty, and some signals (`turn.activity`,
   `turn.round`, `notice.spinner`) are defined but not sent — [protocol.md §14](protocol.md#14-not-in-30-yet).
@@ -77,8 +75,6 @@ What the rewrite has in place:
 
 ## Near-term
 
-- **A 3.0 release of the desktop client.** [loreweaver-studio](https://github.com/1A7432/loreweaver-studio)
-  is the graphical client and card/pack studio; until it is out, the terminal client is how you play.
 - **Multiplayer polish.** Smooth off the remaining rough edges of networked play, so a room among
   people who trust each other is genuinely comfortable.
 - **A flagship module.** The formats are only worth as much as the first serious thing built on

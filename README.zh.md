@@ -135,7 +135,9 @@ loreweaver install gh:owner/repo --yes    # 安装
 
 **3.0.0 发布前没做的。** 没有用最终的 3.0.0 版本完整打过一场战役，也没有让服务器在测试下连续运行一天以上。遇到问题请[提 issue](https://github.com/1A7432/loreweaver/issues)。
 
-**现在还没有的。** 桌面客户端 [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio) 的源码已经支持 3.0，但还没有发布 3.0 的版本；已发布的 0.1.0 连不上 3.0 的服务器。没有自动更新，更新时再跑一遍安装脚本。其余的见[路线图](docs/roadmap.zh.md)。
+**桌面客户端。** [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio/releases/latest) 从 0.2.0 起可以连 3.0 的服务器，制卡和打包也在里面做；0.1.0 是给 2.x 用的，连不上。安装包还没有签名，macOS 和 Windows 第一次打开要多一步，做法见[它的 README](https://github.com/1A7432/loreweaver-studio#install)。
+
+**现在还没有的。** 没有自动更新，更新时再跑一遍安装脚本。其余的见[路线图](docs/roadmap.zh.md)。
 
 ## 从 2.x 过来
 

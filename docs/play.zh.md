@@ -16,7 +16,7 @@
 loreweaver-tui
 ```
 
-桌面客户端 Loreweaver Studio 还没有发布 3.0 的版本，已发布的版本连不上 3.0 的服务器。在连接界面里，把房间管理员发你的两样东西贴进去：
+想用桌面窗口的话，[Loreweaver Studio](https://github.com/1A7432/loreweaver-studio/releases/latest) 0.2.0 及以上连的是同样的服务器（0.1.0 不行）；下面讲的都是终端客户端。在连接界面里，把房间管理员发你的两样东西贴进去：
 
 - **ticket**——服务器的 p2p 地址，一长串，以 `endpoint` 开头；
 - **钥匙**——只属于你的那一把。它同时也是你的身份，这里没有账号，也没有密码。

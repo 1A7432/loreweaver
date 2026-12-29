@@ -135,7 +135,9 @@ The Scribe exists because of a real session in which the Keeper told three days 
 
 **Not done before 3.0.0.** No full campaign has been played on the final 3.0.0 build, and the server has not been left running under test for a day or more. If you hit something, please [open an issue](https://github.com/1A7432/loreweaver/issues).
 
-**Not available yet.** The desktop client, [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio), supports 3.0 in its source code but has no 3.0 release; the released version 0.1.0 cannot connect to a 3.0 server. There is no self-update: run the installer again to update. The [roadmap](docs/roadmap.md) lists the rest.
+**The desktop client.** [Loreweaver Studio](https://github.com/1A7432/loreweaver-studio/releases/latest) plays on a 3.0 server from version 0.2.0 on, and it is where you write cards and packs; 0.1.0 is for 2.x and cannot connect. Its installers are not signed yet, so macOS and Windows ask for one extra step, described in [its README](https://github.com/1A7432/loreweaver-studio#install).
+
+**Not available yet.** There is no self-update: run the installer again to update. The [roadmap](docs/roadmap.md) lists the rest.
 
 ## Coming from 2.x
 
